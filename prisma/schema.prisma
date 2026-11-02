@@ -1,0 +1,973 @@
+// =============================================================
+// Wolkite MESOB One-Stop Service Portal
+// Prisma Schema — PostgreSQL
+// =============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== ENUMS =====================
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum InstitutionStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum ServiceStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum ServiceDeliveryMode {
+  ONLINE
+  IN_PERSON
+  BOTH
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  ADDITIONAL_INFO_REQUIRED
+  APPROVED
+  REJECTED
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  IN_SERVICE
+  COMPLETED
+  NO_SHOW
+  TRANSFERRED
+  CANCELLED
+}
+
+enum QueuePriority {
+  NORMAL
+  PRIORITY
+  VIP
+  EMERGENCY
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REJECTED
+}
+
+enum ComplaintCategory {
+  SERVICE_DELAY
+  STAFF_CONDUCT
+  SERVICE_ACCESSIBILITY
+  TECHNICAL_ISSUE
+  GENERAL_SUGGESTION
+  OTHER
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+  SCHEDULED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum NotificationType {
+  EMAIL
+  SMS
+  IN_APP
+  PUSH
+}
+
+enum CounterStatus {
+  ACTIVE
+  INACTIVE
+  BREAK
+  CLOSED
+}
+
+// ===================== ADMINISTRATION =====================
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  displayName String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  action      String
+  resource    String
+  description String?
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@unique([action, resource])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String?    @unique
+  phone             String?    @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  middleName        String?
+  gender            Gender?
+  status            UserStatus @default(PENDING_VERIFICATION)
+  emailVerified     Boolean    @default(false)
+  phoneVerified     Boolean    @default(false)
+  mfaEnabled        Boolean    @default(false)
+  mfaSecret         String?
+  profileImageUrl   String?
+  preferredLanguage String     @default("am")
+  lastLoginAt       DateTime?
+  loginAttempts     Int        @default(0)
+  lockedUntil       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+
+  userRoles        UserRole[]
+  institutionUsers InstitutionUser[]
+  auditLogs        AuditLog[]
+  notifications    Notification[]
+  otpCodes         OtpCode[]
+  refreshTokens    RefreshToken[]
+  citizenProfile   CitizenProfile?
+
+  @@index([email])
+  @@index([phone])
+  @@map("users")
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String
+  type      String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otp_codes")
+}
+
+// ===================== INSTITUTION =====================
+
+model Institution {
+  id             String            @id @default(cuid())
+  slug           String            @unique
+  nameAm         String
+  nameEn         String
+  acronym        String?
+  description    String?
+  logoUrl        String?
+  coverImageUrl  String?
+  phone          String?
+  email          String?
+  website        String?
+  address        String?
+  workingHours   Json?
+  status         InstitutionStatus @default(ACTIVE)
+  displayOrder   Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+
+  institutionUsers InstitutionUser[]
+  serviceCounters  ServiceCounter[]
+  services         Service[]
+  appointments     Appointment[]
+  complaints       Complaint[]
+
+  @@map("institutions")
+}
+
+model InstitutionUser {
+  id            String   @id @default(cuid())
+  userId        String
+  institutionId String
+  isAdmin       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, institutionId])
+  @@map("institution_users")
+}
+
+model ServiceCounter {
+  id            String        @id @default(cuid())
+  number        String
+  nameAm        String
+  nameEn        String
+  institutionId String
+  status        CounterStatus @default(ACTIVE)
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  institution     Institution      @relation(fields: [institutionId], references: [id])
+  counterSessions CounterSession[]
+  queueTickets    QueueTicket[]
+  appointments    Appointment[]
+
+  @@map("service_counters")
+}
+
+// ===================== CITIZEN =====================
+
+model CitizenProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  nationalIdNo    String?
+  faydaId         String?
+  dateOfBirth     DateTime?
+  birthPlace      String?
+  address         String?
+  city            String?
+  kebele          String?
+  zone            String?
+  region          String?
+  occupation      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  citizenDocuments CitizenDocument[]
+  citizenVisits    CitizenVisit[]
+  applications     Application[]
+  appointments     Appointment[]
+  complaints       Complaint[]
+  feedback         Feedback[]
+
+  @@map("citizen_profiles")
+}
+
+model CitizenDocument {
+  id               String   @id @default(cuid())
+  citizenProfileId String
+  documentType     String
+  documentNumber   String?
+  fileUrl          String
+  fileName         String
+  fileSize         Int
+  mimeType         String
+  isVerified       Boolean  @default(false)
+  expiresAt        DateTime?
+  uploadedAt       DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  citizenProfile CitizenProfile @relation(fields: [citizenProfileId], references: [id], onDelete: Cascade)
+
+  @@map("citizen_documents")
+}
+
+model CitizenVisit {
+  id               String   @id @default(cuid())
+  citizenProfileId String?
+  visitorName      String?
+  visitorPhone     String?
+  purpose          String?
+  arrivalTime      DateTime @default(now())
+  departureTime    DateTime?
+  createdById      String?
+  createdAt        DateTime @default(now())
+
+  citizenProfile CitizenProfile? @relation(fields: [citizenProfileId], references: [id])
+  queueTickets   QueueTicket[]
+
+  @@map("citizen_visits")
+}
+
+// ===================== SERVICE CATALOGUE =====================
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameAm      String
+  nameEn      String
+  description String?
+  iconName    String?
+  colorHex    String?
+  displayOrder Int     @default(0)
+  isActive    Boolean  @default(true)
+  parentId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent   ServiceCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children ServiceCategory[] @relation("CategoryHierarchy")
+  services Service[]
+
+  @@map("service_categories")
+}
+
+model Service {
+  id                  String              @id @default(cuid())
+  code                String              @unique
+  slug                String              @unique
+  nameAm              String
+  nameEn              String
+  descriptionAm       String?
+  descriptionEn       String?
+  eligibility         String?
+  fees                Decimal?            @db.Decimal(10, 2)
+  feeDescription      String?
+  feeDescriptionAm    String?
+  processingDays      Int?
+  processingTimeAm    String?
+  processingTimeEn    String?
+  legalBasis          String?
+  status              ServiceStatus       @default(ACTIVE)
+  deliveryMode        ServiceDeliveryMode @default(BOTH)
+  requiresAppointment Boolean             @default(false)
+  isOnlineAvailable   Boolean             @default(false)
+  displayOrder        Int                 @default(0)
+  categoryId          String?
+  institutionId       String
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+
+  category         ServiceCategory?    @relation(fields: [categoryId], references: [id])
+  institution      Institution         @relation(fields: [institutionId], references: [id])
+  requirements     ServiceRequirement[]
+  formDefinitions  ServiceFormDef[]
+  applications     Application[]
+  appointments     Appointment[]
+  queueTickets     QueueTicket[]
+
+  @@index([institutionId])
+  @@index([categoryId])
+  @@map("services")
+}
+
+model ServiceRequirement {
+  id          String   @id @default(cuid())
+  serviceId   String
+  nameAm      String
+  nameEn      String
+  description String?
+  isMandatory Boolean  @default(true)
+  displayOrder Int     @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_requirements")
+}
+
+model ServiceFormDef {
+  id          String   @id @default(cuid())
+  serviceId   String
+  fieldName   String
+  labelAm     String
+  labelEn     String
+  fieldType   String
+  options     Json?
+  isRequired  Boolean  @default(true)
+  isConditional Boolean @default(false)
+  conditions  Json?
+  displayOrder Int     @default(0)
+  createdAt   DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_form_defs")
+}
+
+// ===================== APPLICATIONS =====================
+
+model Application {
+  id               String            @id @default(cuid())
+  referenceNumber  String            @unique
+  citizenProfileId String
+  serviceId        String
+  status           ApplicationStatus @default(DRAFT)
+  submittedAt      DateTime?
+  completedAt      DateTime?
+  notes            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  citizenProfile   CitizenProfile          @relation(fields: [citizenProfileId], references: [id])
+  service          Service                 @relation(fields: [serviceId], references: [id])
+  fieldValues      ApplicationFieldValue[]
+  documents        ApplicationDocument[]
+  assignments      ApplicationAssignment[]
+  statusHistory    ApplicationStatusHistory[]
+
+  @@index([citizenProfileId])
+  @@index([serviceId])
+  @@index([referenceNumber])
+  @@map("applications")
+}
+
+model ApplicationFieldValue {
+  id            String   @id @default(cuid())
+  applicationId String
+  fieldName     String
+  fieldValue    String?
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("application_field_values")
+}
+
+model ApplicationDocument {
+  id            String   @id @default(cuid())
+  applicationId String
+  documentType  String
+  fileName      String
+  fileUrl       String
+  fileSize      Int
+  mimeType      String
+  uploadedAt    DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("application_documents")
+}
+
+model ApplicationAssignment {
+  id            String   @id @default(cuid())
+  applicationId String
+  assignedToId  String
+  assignedById  String?
+  notes         String?
+  assignedAt    DateTime @default(now())
+  completedAt   DateTime?
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("application_assignments")
+}
+
+model ApplicationStatusHistory {
+  id            String            @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  changedById   String?
+  notes         String?
+  changedAt     DateTime          @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("application_status_history")
+}
+
+// ===================== APPOINTMENTS =====================
+
+model AppointmentSlot {
+  id            String   @id @default(cuid())
+  serviceId     String?
+  institutionId String?
+  date          DateTime @db.Date
+  startTime     String
+  endTime       String
+  capacity      Int      @default(1)
+  booked        Int      @default(0)
+  isAvailable   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointments Appointment[]
+
+  @@map("appointment_slots")
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  referenceNumber  String            @unique
+  citizenProfileId String
+  serviceId        String
+  institutionId    String
+  counterId        String?
+  slotId           String?
+  appointmentDate  DateTime
+  appointmentTime  String
+  status           AppointmentStatus @default(PENDING)
+  notes            String?
+  reminderSent     Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  citizenProfile CitizenProfile   @relation(fields: [citizenProfileId], references: [id])
+  service        Service          @relation(fields: [serviceId], references: [id])
+  institution    Institution      @relation(fields: [institutionId], references: [id])
+  counter        ServiceCounter?  @relation(fields: [counterId], references: [id])
+  slot           AppointmentSlot? @relation(fields: [slotId], references: [id])
+
+  @@index([citizenProfileId])
+  @@map("appointments")
+}
+
+// ===================== QUEUE MANAGEMENT =====================
+
+model QueueTicket {
+  id               String        @id @default(cuid())
+  ticketNumber     String        @unique
+  citizenVisitId   String?
+  serviceId        String
+  counterId        String?
+  priority         QueuePriority @default(NORMAL)
+  status           QueueStatus   @default(WAITING)
+  calledAt         DateTime?
+  serviceStartAt   DateTime?
+  serviceEndAt     DateTime?
+  noShowAt         DateTime?
+  transferredAt    DateTime?
+  transferredToId  String?
+  waitTimeMinutes  Int?
+  serviceTimeMinutes Int?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  citizenVisit CitizenVisit?   @relation(fields: [citizenVisitId], references: [id])
+  service      Service          @relation(fields: [serviceId], references: [id])
+  counter      ServiceCounter?  @relation(fields: [counterId], references: [id])
+  events       QueueEvent[]
+
+  @@index([ticketNumber])
+  @@map("queue_tickets")
+}
+
+model QueueEvent {
+  id            String   @id @default(cuid())
+  ticketId      String
+  eventType     String
+  performedById String?
+  notes         String?
+  occurredAt    DateTime @default(now())
+
+  ticket QueueTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("queue_events")
+}
+
+model CounterSession {
+  id          String        @id @default(cuid())
+  counterId   String
+  officerId   String
+  startedAt   DateTime      @default(now())
+  endedAt     DateTime?
+  status      CounterStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+
+  counter ServiceCounter @relation(fields: [counterId], references: [id])
+
+  @@map("counter_sessions")
+}
+
+// ===================== COMPLAINTS & FEEDBACK =====================
+
+model Complaint {
+  id               String            @id @default(cuid())
+  referenceNumber  String            @unique
+  citizenProfileId String?
+  institutionId    String?
+  category         ComplaintCategory
+  subject          String
+  description      String
+  attachmentUrls   Json?
+  status           ComplaintStatus   @default(SUBMITTED)
+  priority         Int               @default(2)
+  resolutionDeadline DateTime?
+  resolvedAt       DateTime?
+  isAnonymous      Boolean           @default(false)
+  isConfidential   Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  citizenProfile CitizenProfile?         @relation(fields: [citizenProfileId], references: [id])
+  institution    Institution?            @relation(fields: [institutionId], references: [id])
+  assignments    ComplaintAssignment[]
+  statusHistory  ComplaintStatusHistory[]
+
+  @@map("complaints")
+}
+
+model ComplaintAssignment {
+  id          String   @id @default(cuid())
+  complaintId String
+  assignedToId String
+  assignedById String?
+  notes       String?
+  assignedAt  DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@map("complaint_assignments")
+}
+
+model ComplaintStatusHistory {
+  id          String          @id @default(cuid())
+  complaintId String
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus
+  changedById String?
+  notes       String?
+  changedAt   DateTime        @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@map("complaint_status_history")
+}
+
+model Feedback {
+  id               String   @id @default(cuid())
+  citizenProfileId String?
+  serviceId        String?
+  institutionId    String?
+  rating           Int
+  comment          String?
+  isAnonymous      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  citizenProfile CitizenProfile? @relation(fields: [citizenProfileId], references: [id])
+
+  @@map("feedback")
+}
+
+model SatisfactionSurvey {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  questions   Json
+  isActive    Boolean  @default(true)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  responses SurveyResponse[]
+
+  @@map("satisfaction_surveys")
+}
+
+model SurveyResponse {
+  id               String   @id @default(cuid())
+  surveyId         String
+  citizenProfileId String?
+  answers          Json
+  submittedAt      DateTime @default(now())
+
+  survey SatisfactionSurvey @relation(fields: [surveyId], references: [id])
+
+  @@map("survey_responses")
+}
+
+// ===================== PAYMENTS =====================
+
+model PaymentRequest {
+  id            String        @id @default(cuid())
+  referenceNumber String      @unique
+  applicationId String?
+  citizenId     String?
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("ETB")
+  description   String
+  status        PaymentStatus @default(PENDING)
+  provider      String?
+  providerRef   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  transactions PaymentTransaction[]
+
+  @@map("payment_requests")
+}
+
+model PaymentTransaction {
+  id               String        @id @default(cuid())
+  paymentRequestId String
+  amount           Decimal       @db.Decimal(10, 2)
+  status           PaymentStatus
+  providerRef      String?
+  providerResponse Json?
+  createdAt        DateTime      @default(now())
+
+  paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id])
+
+  @@map("payment_transactions")
+}
+
+// ===================== CMS =====================
+
+model Page {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  titleAm     String
+  titleEn     String
+  contentAm   String?       @db.Text
+  contentEn   String?       @db.Text
+  metaTitle   String?
+  metaDesc    String?
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdById String?
+  updatedById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("pages")
+}
+
+model News {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  titleAm     String
+  titleEn     String
+  summaryAm   String?
+  summaryEn   String?
+  contentAm   String?       @db.Text
+  contentEn   String?       @db.Text
+  coverImage  String?
+  tags        String[]
+  isFeatured  Boolean       @default(false)
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  viewCount   Int           @default(0)
+  createdById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("news")
+}
+
+model Announcement {
+  id          String        @id @default(cuid())
+  titleAm     String
+  titleEn     String
+  contentAm   String?       @db.Text
+  contentEn   String?       @db.Text
+  isUrgent    Boolean       @default(false)
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  createdById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("announcements")
+}
+
+model Banner {
+  id          String        @id @default(cuid())
+  titleAm     String
+  titleEn     String
+  subtitleAm  String?
+  subtitleEn  String?
+  imageUrl    String
+  linkUrl     String?
+  displayOrder Int          @default(0)
+  isActive    Boolean       @default(true)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("banners")
+}
+
+model MediaItem {
+  id          String   @id @default(cuid())
+  title       String?
+  description String?
+  fileUrl     String
+  thumbnailUrl String?
+  mimeType    String
+  fileSize    Int
+  mediaType   String
+  altText     String?
+  uploadedById String?
+  createdAt   DateTime @default(now())
+
+  @@map("media_items")
+}
+
+model Faq {
+  id           String   @id @default(cuid())
+  questionAm   String
+  questionEn   String
+  answerAm     String   @db.Text
+  answerEn     String   @db.Text
+  categoryId   String?
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("faqs")
+}
+
+model Translation {
+  id        String   @id @default(cuid())
+  locale    String
+  namespace String
+  key       String
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([locale, namespace, key])
+  @@map("translations")
+}
+
+// ===================== SYSTEM =====================
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  type       NotificationType
+  title      String
+  message    String           @db.Text
+  data       Json?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  sentAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  resource   String
+  resourceId String?
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([resource, resourceId])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  type      String   @default("string")
+  group     String   @default("general")
+  isPublic  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}

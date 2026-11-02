@@ -1,0 +1,37 @@
+import type { Metadata } from 'next';
+import './globals.css';
+import { Providers } from '@/components/providers';
+import { ClientToaster } from '@/components/client-toaster';
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Wolkite MESOB One-Stop Service Portal',
+    template: '%s | MESOB Portal',
+  },
+  description:
+    'Official portal of the Wolkite MESOB One-Stop Service Center, Gurage Zone, Central Ethiopia. Access government services efficiently and transparently.',
+  keywords: ['MESOB', 'Wolkite', 'Gurage Zone', 'government services', 'one-stop service', 'Ethiopia'],
+  openGraph: {
+    type: 'website',
+    locale: 'am_ET',
+    url: 'https://wolkite.mesob.et',
+    siteName: 'Wolkite MESOB Portal',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="am" suppressHydrationWarning>
+      <body className="font-sans antialiased" suppressHydrationWarning>
+        <Providers>
+          {children}
+        </Providers>
+        <ClientToaster />
+      </body>
+    </html>
+  );
+}
