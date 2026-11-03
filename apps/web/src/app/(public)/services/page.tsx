@@ -28,6 +28,39 @@ export default function ServicesPage() {
   const { data, isLoading } = useSWR(`/services?${params}`, fetcher);
   const { data: categories } = useSWR('/services/categories', fetcher);
   const { data: institutions } = useSWR('/institutions?limit=50', fetcher);
+  const serviceGroups = [
+    {
+      title: t('ለአካባቢው ደንበኞች', 'For Local Customers'),
+      items: [
+        t('በ2 ቀን አስቸኳይ የፓስፖርት እድሳት አገልግሎት', '2-day urgent passport renewal service'),
+        t('በ5 ቀን አስቸኳይ የፓስፖርት እድሳት አገልግሎት', '5-day urgent passport renewal service'),
+        t('የጠፋ ወይም የተጎዳ ፓስፖርት አስቸኳይ እድሳት', 'Urgent lost and damaged passport renewal services'),
+        t('የጠፋ ወይም የተሰረቀ ፓስፖርት አስቸኳይ አገልግሎት', 'Urgent lost or stolen passport service'),
+      ],
+    },
+    {
+      title: t('ለዓለም አቀፍና ለዲያስፖራ ደንበኞች', 'For International and Diaspora Customers'),
+      items: [
+        t('አስቸኳይ ጊዜያዊ የመኖሪያ ፈቃድ ካርድ አገልግሎት', 'Urgent temporary residence permit card services'),
+        t('አስቸኳይ ቋሚ የመኖሪያ ካርድ አገልግሎት', 'Urgent permanent residence card services'),
+        t('የኢንቨስትመንት ቪዛ አገልግሎት', 'Investment visa services'),
+        t('የሥራ ቪዛ IV አገልግሎት', 'Work visa IV service provision'),
+        t('አስቸኳይ የኢትዮጵያ ዜግነት መታወቂያ ካርድ', 'Urgent Ethiopian origin ID card'),
+        t('ከ18 ዓመት በታች ለሆኑ የኢትዮጵያ ዜግነት መታወቂያ ካርድ አገልግሎት', 'Urgent Ethiopian Origin ID card service for those under 18 years of age'),
+      ],
+    },
+    {
+      title: t('የመንግሥት አገልግሎቶች ለንግድ', 'Government Services for Business'),
+      items: [
+        t('የንግድ ፈቃዶችን፣ ውሎችንና የውጭ ንግድ ሰነዶችን ማረጋገጥና ማጽደቅ', 'Document authentication and legalization for trade licenses, contracts, and foreign business documents'),
+        t('የውጭ ዜጎች የሥራ ፈቃድ መስጠት', 'Issuance of expatriate work permits'),
+        t('የሥራ፣ የኢንቨስትመንትና የመኖሪያ ቪዛዎችን ማስኬድ', 'Processing of work, investment, and residence visas'),
+        t('የንግድ ውሎችንና የውክልና ሰነዶችን ማረጋገጥ', 'Authentication of business contracts and powers of attorney'),
+        t('የትምህርት ሰነዶችን ማረጋገጥና እንደገና ማረጋገጥ', 'Verification and recertification of educational documents'),
+        t('ለብሔራዊ መታወቂያ ቀጠሮ መያዝ፣ ማተምና ማዘመን', 'National ID booking, printing, and updates'),
+      ],
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -35,10 +68,10 @@ export default function ServicesPage() {
       <div className="hero-gradient text-white py-12">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">
-            {t('የአገልግሎት ካታሎግ', 'Service Catalogue')}
+            {t('የመንግሥት አገልግሎቶች', 'Government Services')}
           </h1>
           <p className="text-blue-200 mb-8">
-            {t('ሁሉም የሕዝብ አገልግሎቶች በአንድ ቦታ', 'All government services in one place')}
+            {t('አስፈላጊ የመንግሥት አገልግሎቶችን በዲጂታል መድረካችን በፍጥነትና በቀላሉ ያግኙ', 'Access essential government services quickly and efficiently through our digital platform')}
           </p>
           <div className="max-w-2xl mx-auto flex gap-2 bg-white rounded-xl p-1.5">
             <div className="flex items-center flex-1 gap-2 px-3">
@@ -57,6 +90,27 @@ export default function ServicesPage() {
           </div>
         </div>
       </div>
+
+      <section className="bg-white py-12 md:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid divide-y divide-gray-200 border-y border-gray-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {serviceGroups.map((group, index) => (
+              <div key={group.title} className="py-7 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
+                <p className="mb-3 text-xs font-bold uppercase text-secondary-700">0{index + 1}</p>
+                <h2 className="mb-5 text-lg font-bold leading-snug text-gray-950">{group.title}</h2>
+                <ul className="space-y-3">
+                  {group.items.map((item) => (
+                    <li key={item} className="flex gap-3 text-sm leading-6 text-gray-600">
+                      <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-primary-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
         <div role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">

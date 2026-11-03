@@ -9,7 +9,7 @@ export default function ContactPage() {
       <div className="hero-gradient text-white py-12">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">Contact Us / ያግኙን</h1>
-          <p className="text-blue-200">We're here to help. Reach out to us through any of the channels below.</p>
+          <p className="text-blue-200">We&apos;re here to help. Reach out to us through any of the channels below.</p>
         </div>
       </div>
 

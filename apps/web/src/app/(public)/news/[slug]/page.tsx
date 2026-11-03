@@ -2,15 +2,16 @@
 
 import useSWR from 'swr';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Calendar, User, ArrowLeft, Share2, Eye, Tag } from 'lucide-react';
 import { fetcher } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 
-export default function NewsDetailPage({ params }: { params: { slug: string } }) {
-  const { data: item, error } = useSWR(`/cms/news/${params.slug}`, fetcher);
+export default function NewsDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: item, error } = useSWR(`/cms/news/${slug}`, fetcher);
   const { t } = useLanguage();
 
   if (error) return notFound();

@@ -215,8 +215,18 @@ export const FALLBACK_SERVICES = [
       feeDescription: catalogFeeNoteEn,
       isOnlineAvailable: false,
       status: 'ACTIVE',
-      institution: institution ? { id: institution.id, nameAm: institution.nameAm, nameEn: institution.nameEn, slug: institution.slug } : null,
-      category: category ? { id: category.id, nameAm: category.nameAm, nameEn: category.nameEn, slug: category.slug } : null,
+      institution: institution ? {
+        id: 'id' in institution ? institution.id : `inst-${institution.slug}`,
+        nameAm: institution.nameAm,
+        nameEn: institution.nameEn,
+        slug: institution.slug,
+      } : null,
+      category: category ? {
+        id: 'id' in category ? category.id : `cat-${category.slug}`,
+        nameAm: category.nameAm,
+        nameEn: category.nameEn,
+        slug: category.slug,
+      } : null,
       requirements: [],
     };
   }),

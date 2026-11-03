@@ -70,18 +70,18 @@ The **Wolkite MESOB One-Stop Service Portal** is a modern, enterprise-grade, sec
 
 | Role | Email / Identifier | Password | Access Path |
 |---|---|---|---|
-| **Super Administrator** | `admin@mesob.et` | `Admin@Mesob2024!` | `/staff/login` → `/admin/dashboard` |
-| **Test Citizen** | `citizen@test.et` | `Citizen@Test2024!` | `/citizen/login` → `/citizen/dashboard` |
-| **Reception Officer** | `admin@mesob.et` | `Admin@Mesob2024!` | `/reception` |
-| **Counter Officer** | `admin@mesob.et` | `Admin@Mesob2024!` | `/reception/counter` |
+| **Super Administrator** | `admin@mesob.et` | Set locally with `ADMIN_PASSWORD` | `/staff/login` → `/admin/dashboard` |
+| **Test Citizen** | `citizen@test.et` | Set locally with `CITIZEN_PASSWORD` | `/citizen/login` → `/citizen/dashboard` |
+| **Reception Officer** | `admin@mesob.et` | Set locally with `ADMIN_PASSWORD` | `/reception` |
+| **Counter Officer** | `admin@mesob.et` | Set locally with `ADMIN_PASSWORD` | `/reception/counter` |
 
 ---
 
 ## 💻 Getting Started Locally
 
 ### 1. Prerequisites
-- **Node.js** v18+ or v20+
-- **PostgreSQL** v14+ (or Docker)
+- **Node.js** v20+
+- A Supabase project
 - **npm** or **pnpm**
 
 ### 2. Configure Environment Variables
@@ -89,10 +89,14 @@ Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
-Ensure your database connection string in `.env` matches your local PostgreSQL:
-```env
-DATABASE_URL="postgresql://mesob:mesob_secret_2024@localhost:5432/mesob_db"
-JWT_SECRET="mesob_super_secret_jwt_key_2024"
+In the Supabase Dashboard, open **Connect** and copy the direct PostgreSQL connection string into the ignored root `.env` as `DATABASE_URL`. Direct connections may require IPv6; if your network cannot resolve or reach the `db.<project-ref>.supabase.co` endpoint, use the Session Pooler URL shown by the dashboard instead. Set unique `ADMIN_PASSWORD` and `CITIZEN_PASSWORD` values of at least 24 characters there as well. Keep database and seed passwords out of frontend variables and source control. The publishable key is for Supabase client libraries and is not a PostgreSQL password.
+
+To show videos on the homepage, set `NEXT_PUBLIC_YOUTUBE_CHANNEL_URL` to your public channel URL and `NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID` to its uploads playlist ID in `.env` before building the web app. These are public identifiers, not secrets.
+
+Authenticate and link the local CLI project:
+```bash
+npx supabase login
+npx supabase link --project-ref jtwpjyxudtfejzcauvnt
 ```
 
 ### 3. Install Dependencies
@@ -101,10 +105,10 @@ npm install
 ```
 
 ### 4. Database Setup & Seeding
-Run Prisma migrations and populate standard Ethiopian government service data:
+Apply the checked-in Prisma migration and populate standard Ethiopian government service data:
 ```bash
-npx prisma db push
-npx ts-node prisma/seed.ts
+npm run db:migrate
+npm run db:seed
 ```
 
 ### 5. Start Development Servers

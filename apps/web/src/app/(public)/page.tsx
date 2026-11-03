@@ -7,7 +7,7 @@ import {
   Search, ArrowRight, Users, Building2, ClipboardList,
   CheckCircle2, ChevronRight, Bell, Calendar, FileText,
   MessageSquare, Phone, MapPin, Star, Clock, Briefcase,
-  Home, GraduationCap, Heart, Scale, HandHeart, BanknoteIcon
+  Home, GraduationCap, Heart, Scale, HandHeart, BanknoteIcon, Play
 } from 'lucide-react';
 import { fetcher, api } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
@@ -29,14 +29,15 @@ function HeroSection() {
   const [search, setSearch] = useState('');
 
   return (
-    <section className="relative hero-gradient text-white overflow-hidden">
-      {/* Background pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-10 left-10 w-64 h-64 rounded-full bg-white/20 blur-3xl" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 rounded-full bg-secondary-400/20 blur-3xl" />
-      </div>
+    <section className="relative isolate overflow-hidden bg-gray-950 text-white">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: "url('/images/mesob-center-banner.jpg')" }}
+      />
+      <div aria-hidden="true" className="absolute inset-0 bg-black/55" />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+      <div className="relative mx-auto flex min-h-[620px] max-w-7xl items-center px-4 py-16 sm:px-6 md:py-24">
         <div className="text-center max-w-4xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm mb-6 border border-white/20">
             <Bell size={14} className="text-secondary-300" />
@@ -105,6 +106,77 @@ function HeroSection() {
               </Link>
             ))}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CommunitySection() {
+  const { t } = useLanguage();
+  const benefits = [
+    {
+      icon: FileText,
+      title: t('ዲጂታል አገልግሎቶች', 'Digital Services'),
+      description: t('ለፈቃዶች በኦንላይን ያመልክቱ', 'Apply for permits online'),
+    },
+    {
+      icon: Users,
+      title: t('የዜጎች ድጋፍ', 'Citizen Support'),
+      description: '24/7',
+    },
+    {
+      icon: Clock,
+      title: t('ፈጣን ሂደት', 'Quick Processing'),
+      description: t('ፈጣንና ቀልጣፋ አገልግሎት', 'Fast and efficient service'),
+    },
+  ];
+
+  return (
+    <section className="bg-gray-50 py-16 md:py-20">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
+        <div>
+          <p className="text-xs font-bold uppercase text-secondary-700">
+            {t('አገልግሎቶች በአንድ ቦታ', 'PUBLIC SERVICES, ONE PLACE')}
+          </p>
+          <h2 className="mt-3 max-w-2xl text-3xl font-bold leading-tight text-gray-950 sm:text-4xl">
+            {t('ማህበረሰባችንን በልህቀት ማገልገል', 'Serving Our Community with Excellence')}
+          </h2>
+          <p className="mt-5 max-w-3xl text-base leading-7 text-gray-600">
+            {t(
+              'በአንድ መሶብ ማዕከል የመንግሥት አገልግሎቶችን፣ ሀብቶችንና መረጃዎችን በአንድ ዲጂታል መድረክ እናቀርባለን። ፈቃድ ማመልከት፣ የሕዝብ መዝገቦችን ማግኘት ወይም ማህበራዊ አገልግሎቶችን ማሰስ ቢፈልጉ፣ የዜጎችን ፍላጎት በቅድሚያ የሚያስቀምጠው መድረካችን ልምድዎን ፈጣን፣ ቀላልና ግልጽ ያደርጋል። ለእያንዳንዱ አገልግሎት የሚያስፈልጉ ሰነዶችን፣ የሂደት ጊዜንና ክፍያዎችን ይመልከቱ። ከተለያዩ የመንግሥት ተቋማት ጋር በአንድ ቦታ ይገናኙ።',
+              'In one Mesob Center, we bring together essential government services, resources, and information into one seamless digital platform. Whether you are applying for permits, accessing public records, or exploring social services, our citizen-first hub is designed to make your experience faster, easier, and more transparent. Navigate through the website to understand the required documents, processing time, and fees for each service. Interact with multiple government institutions—all in one place.'
+            )}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
+            >
+              {t('አገልግሎቶችን ያስሱ', 'Explore Services')}
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/about"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100"
+            >
+              {t('ስለ እኛ ይወቁ', 'Learn More')}
+            </Link>
+          </div>
+        </div>
+
+        <div className="divide-y divide-gray-200 border-y border-gray-200">
+          {benefits.map(({ icon: Icon, title, description }) => (
+            <div key={title} className="flex items-center gap-4 py-5">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-700">
+                <Icon size={20} />
+              </span>
+              <div>
+                <h3 className="font-semibold text-gray-900">{title}</h3>
+                <p className="mt-1 text-sm text-gray-600">{description}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -256,8 +328,8 @@ function InstitutionsSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-end mb-10">
           <div>
-            <h2 className="section-title">{t('አጋር ተቋማት', 'Partner Institutions')}</h2>
-            <p className="section-subtitle">{t('አገልግሎት ሰጪ ተቋማት', 'Government institutions at MESOB Center')}</p>
+            <h2 className="section-title">{t('የአገልግሎት ሰጪ ድርጅቶች', 'Service provider organizations')}</h2>
+            <p className="section-subtitle">{t('ከእነዚህ የመንግሥት ተቋማት አገልግሎቶችን በአንድ ቦታ ያግኙ', 'Access services from these government institutions all in one place')}</p>
           </div>
           <Link href="/institutions" className="flex items-center gap-1 text-primary-600 hover:text-primary-700 text-sm font-medium">
             {t('ሁሉም ተቋማት', 'All Institutions')} <ArrowRight size={16} />
@@ -385,6 +457,63 @@ function CTASection() {
   );
 }
 
+function YouTubeSection() {
+  const { t } = useLanguage();
+  const playlistId = process.env.NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID?.trim();
+  const channelUrl = process.env.NEXT_PUBLIC_YOUTUBE_CHANNEL_URL?.trim();
+
+  return (
+    <section className="bg-gray-50 py-16 md:py-20">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.7fr_1.3fr] lg:items-center">
+        <div>
+          <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-red-50 text-red-600">
+            <Play size={24} />
+          </div>
+          <h2 className="text-3xl font-bold text-gray-950">
+            {t('MESOB በዩቲዩብ', 'MESOB on YouTube')}
+          </h2>
+          <p className="mt-3 max-w-lg text-base leading-7 text-gray-600">
+            {t(
+              'ስለ አገልግሎቶቻችን፣ ሂደቶችና ዜናዎች የቅርብ ጊዜ ቪዲዮዎችን እዚህ ይመልከቱ።',
+              'Watch our latest videos about services, processes, and news from the MESOB Center.'
+            )}
+          </p>
+          {channelUrl && (
+            <a
+              href={channelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700"
+            >
+              <Play size={17} />
+              {t('የዩቲዩብ ቻናላችንን ይጎብኙ', 'Visit our YouTube channel')}
+            </a>
+          )}
+        </div>
+
+        <div className="aspect-video overflow-hidden rounded-xl bg-gray-950 shadow-lg">
+          {playlistId ? (
+            <iframe
+              className="h-full w-full"
+              src={`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(playlistId)}`}
+              title={t('የMESOB የዩቲዩብ ቪዲዮዎች', 'MESOB YouTube videos')}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center px-6 text-center text-white">
+              <Play size={36} className="text-red-500" />
+              <p className="mt-4 font-semibold">{t('ቪዲዮዎች በቅርቡ ይታያሉ', 'Videos will appear here soon')}</p>
+              <p className="mt-1 text-sm text-gray-300">{t('የዩቲዩብ ቻናላችን ሲዘጋጅ ይመልከቱ', 'Check back when our channel is configured')}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ContactBanner() {
   const { t } = useLanguage();
   return (
@@ -422,12 +551,14 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <CommunitySection />
       <StatsSection />
+      <InstitutionsSection />
       <ServiceCategoriesSection />
       <PopularServicesSection />
-      <InstitutionsSection />
       <NewsSection />
       <CTASection />
+      <YouTubeSection />
       <ContactBanner />
     </>
   );

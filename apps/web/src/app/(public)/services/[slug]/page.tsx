@@ -2,7 +2,7 @@
 
 import useSWR from 'swr';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import {
   Building2, Clock, DollarSign, FileText, CheckCircle,
   Wifi, WifiOff, Calendar, ArrowLeft, ExternalLink
@@ -11,8 +11,9 @@ import { fetcher } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { formatCurrency } from '@/lib/utils';
 
-export default function ServiceDetailPage({ params }: { params: { slug: string } }) {
-  const { data: svc, error } = useSWR(`/services/${params.slug}`, fetcher);
+export default function ServiceDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: svc, error } = useSWR(`/services/${slug}`, fetcher);
   const { t } = useLanguage();
 
   if (error) return notFound();

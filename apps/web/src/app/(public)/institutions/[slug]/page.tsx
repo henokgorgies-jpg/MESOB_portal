@@ -2,7 +2,7 @@
 
 import useSWR from 'swr';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import {
   Building2,
   Phone,
@@ -20,8 +20,9 @@ import { fetcher } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { formatCurrency } from '@/lib/utils';
 
-export default function InstitutionDetailPage({ params }: { params: { slug: string } }) {
-  const { data: inst, error } = useSWR(`/institutions/${params.slug}`, fetcher);
+export default function InstitutionDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: inst, error } = useSWR(`/institutions/${slug}`, fetcher);
   const { t } = useLanguage();
 
   if (error) return notFound();

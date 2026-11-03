@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { ContentStatus, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import {
   catalogCategories,
@@ -6,11 +6,17 @@ import {
   catalogFeeNoteEn,
   catalogInstitutions,
   documentCatalogServices,
-} from './apps/api/src/prisma/catalog-data';
+} from '../apps/api/src/prisma/catalog-data';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  const citizenPassword = process.env.CITIZEN_PASSWORD;
+  if (!adminPassword || adminPassword.length < 24 || !citizenPassword || citizenPassword.length < 24) {
+    throw new Error('Set unique ADMIN_PASSWORD and CITIZEN_PASSWORD values of at least 24 characters before seeding.');
+  }
+
   console.log('🌱 Seeding MESOB Portal database...');
 
   // ===== ROLES =====
@@ -37,7 +43,7 @@ async function main() {
   console.log('✅ Roles seeded');
 
   // ===== SUPER ADMIN USER =====
-  const adminHash = await bcrypt.hash('Admin@Mesob2024!', 12);
+  const adminHash = await bcrypt.hash(adminPassword, 12);
   const superAdminRole = await prisma.role.findUnique({ where: { name: 'super_admin' } });
 
   const admin = await prisma.user.upsert({
@@ -55,10 +61,10 @@ async function main() {
       userRoles: { create: { roleId: superAdminRole.id } },
     },
   });
-  console.log('✅ Super admin user seeded (admin@mesob.et / Admin@Mesob2024!)');
+  console.log('✅ Super admin user seeded (admin@mesob.et)');
 
   // ===== TEST CITIZEN =====
-  const citizenHash = await bcrypt.hash('Citizen@Test2024!', 12);
+  const citizenHash = await bcrypt.hash(citizenPassword, 12);
   const citizenRole = await prisma.role.findUnique({ where: { name: 'citizen' } });
   const citizen = await prisma.user.upsert({
     where: { email: 'citizen@test.et' },
@@ -80,7 +86,7 @@ async function main() {
     update: {},
     create: { userId: citizen.id, city: 'Wolkite', zone: 'Gurage', region: 'Central Ethiopia' },
   });
-  console.log('✅ Test citizen seeded (citizen@test.et / Citizen@Test2024!)');
+  console.log('✅ Test citizen seeded (citizen@test.et)');
 
   // ===== SERVICE CATEGORIES =====
   const categories = [
@@ -416,7 +422,7 @@ async function main() {
       summaryEn: 'The Wolkite MESOB One-Stop Service Center has officially opened its doors, bringing 15+ government services under one roof.',
       contentEn: '<p>The Wolkite MESOB One-Stop Service Center has officially opened its doors to citizens of Gurage Zone. The center, located in Wolkite town, brings together more than 15 government agencies to provide seamless, efficient, and transparent services to the public.</p><p>Citizens can now access services ranging from business registration and land administration to civil status and tax services — all in one convenient location.</p>',
       isFeatured: true,
-      status: 'PUBLISHED',
+      status: ContentStatus.PUBLISHED,
       publishedAt: new Date('2024-01-15'),
     },
     {
@@ -426,7 +432,7 @@ async function main() {
       summaryEn: 'Citizens can now apply for selected government services online through the MESOB digital portal.',
       contentEn: '<p>In a significant step towards digital governance, the Wolkite MESOB Center has launched online service applications. Citizens can now apply for business registration, TIN registration, and other selected services from the comfort of their homes.</p>',
       isFeatured: false,
-      status: 'PUBLISHED',
+      status: ContentStatus.PUBLISHED,
       publishedAt: new Date('2024-03-01'),
     },
   ];
@@ -441,8 +447,8 @@ async function main() {
 
   console.log('\n🎉 Database seeding completed successfully!');
   console.log('\n📋 Test Credentials:');
-  console.log('   Super Admin: admin@mesob.et / Admin@Mesob2024!');
-  console.log('   Test Citizen: citizen@test.et / Citizen@Test2024!');
+  console.log('   Super Admin: admin@mesob.et (password from ADMIN_PASSWORD)');
+  console.log('   Test Citizen: citizen@test.et (password from CITIZEN_PASSWORD)');
 }
 
 main()

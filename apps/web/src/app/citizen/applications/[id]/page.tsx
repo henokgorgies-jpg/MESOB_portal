@@ -2,7 +2,7 @@
 
 import useSWR from 'swr';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import {
   FileText,
   Building2,
@@ -20,8 +20,9 @@ import { formatDate, getStatusColor, formatCurrency } from '@/lib/utils';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-export default function ApplicationDetailPage({ params }: { params: { id: string } }) {
-  const { data: app, mutate, error } = useSWR(`/applications/my/${params.id}`, fetcher);
+export default function ApplicationDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data: app, mutate, error } = useSWR(`/applications/my/${id}`, fetcher);
   const { t } = useLanguage();
   const [submitting, setSubmitting] = useState(false);
 
