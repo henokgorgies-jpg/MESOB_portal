@@ -11,14 +11,15 @@ import {
   Clock,
   CheckCircle,
   PlusCircle,
-  ArrowRight
+  ArrowRight,
+  Globe
 } from 'lucide-react';
 import { fetcher, api } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { toast } from 'sonner';
 
 export default function ReceptionDeskPage() {
-  const { t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
 
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
@@ -50,7 +51,7 @@ export default function ReceptionDeskPage() {
       setVisitorName('');
       setVisitorPhone('');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to issue ticket.');
+      toast.error(err.response?.data?.message || t('ቲኬት ማውጣት አልተቻለም።', 'Failed to issue ticket.'));
     } finally {
       setGenerating(false);
     }
@@ -78,7 +79,14 @@ export default function ReceptionDeskPage() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setLang(lang === 'am' ? 'en' : 'am')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-white/90 hover:text-white text-xs font-semibold"
+              aria-label={t('ቋንቋ ቀይር', 'Change language')}
+            >
+              <Globe size={14} />{lang === 'am' ? 'English' : 'አማርኛ'}
+            </button>
             <a
               href="/reception/display"
               target="_blank"
@@ -118,7 +126,7 @@ export default function ReceptionDeskPage() {
                     type="text"
                     value={visitorName}
                     onChange={(e) => setVisitorName(e.target.value)}
-                    placeholder="e.g. Almaz Bekele"
+                    placeholder={t('ለምሳሌ፡ አልማዝ በቀለ', 'e.g. Almaz Bekele')}
                     className="w-full p-2.5 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
@@ -149,7 +157,7 @@ export default function ReceptionDeskPage() {
                   <option value="">-- {t('አገልግሎት ይምረጡ', 'Select service to queue for')} --</option>
                   {services.map((svc: any) => (
                     <option key={svc.id} value={svc.id}>
-                      [{svc.code}] {t(svc.nameAm, svc.nameEn)} ({svc.institution?.nameEn})
+                      [{svc.code}] {t(svc.nameAm, svc.nameEn)} ({t(svc.institution?.nameAm || svc.institution?.nameEn, svc.institution?.nameEn || svc.institution?.nameAm)})
                     </option>
                   ))}
                 </select>
@@ -161,9 +169,9 @@ export default function ReceptionDeskPage() {
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { key: 'NORMAL', label: 'Normal / መደበኛ' },
-                    { key: 'PRIORITY', label: 'Elderly & Disabled / ቅድሚያ' },
-                    { key: 'VIP', label: 'Urgent / VIP' },
+                    { key: 'NORMAL', label: t('መደበኛ', 'Normal') },
+                    { key: 'PRIORITY', label: t('ለአረጋውያንና ለአካል ጉዳተኞች ቅድሚያ', 'Elderly & Disabled Priority') },
+                    { key: 'VIP', label: t('አስቸኳይ / VIP', 'Urgent / VIP') },
                   ].map((p) => (
                     <button
                       type="button"
@@ -204,12 +212,12 @@ export default function ReceptionDeskPage() {
               {lastTicket ? (
                 <div className="bg-amber-50/50 border-2 border-dashed border-amber-300 rounded-xl p-5 text-center space-y-3 font-mono">
                   <div className="space-y-0.5">
-                    <p className="text-xs font-black text-gray-800 uppercase">Wolkite MESOB Center</p>
-                    <p className="text-[10px] text-gray-500">One-Stop Public Service</p>
+                    <p className="text-xs font-black text-gray-800 uppercase">{t('ወልቂጤ MESOB ማዕከል', 'Wolkite MESOB Center')}</p>
+                    <p className="text-[10px] text-gray-500">{t('አንድ ቤት የሕዝብ አገልግሎት', 'One-Stop Public Service')}</p>
                   </div>
 
                   <div className="py-3 bg-white rounded-lg shadow-inner">
-                    <p className="text-xs text-gray-400 uppercase font-sans font-bold">Your Ticket Number</p>
+                    <p className="text-xs text-gray-400 uppercase font-sans font-bold">{t('የቲኬት ቁጥርዎ', 'Your Ticket Number')}</p>
                     <p className="text-3xl font-black text-primary-800 tracking-wider">
                       {lastTicket.ticketNumber}
                     </p>
@@ -217,19 +225,19 @@ export default function ReceptionDeskPage() {
 
                   <div className="text-left text-xs space-y-1 font-sans text-gray-700">
                     <p>
-                      <span className="text-gray-400 font-bold">Service: </span>
-                      {lastTicket.service?.nameEn}
+                      <span className="text-gray-400 font-bold">{t('አገልግሎት፡ ', 'Service: ')}</span>
+                      {t(lastTicket.service?.nameAm || lastTicket.service?.nameEn, lastTicket.service?.nameEn || lastTicket.service?.nameAm)}
                     </p>
                     <p>
-                      <span className="text-gray-400 font-bold">Office: </span>
-                      {lastTicket.service?.institution?.nameEn}
+                      <span className="text-gray-400 font-bold">{t('ቢሮ፡ ', 'Office: ')}</span>
+                      {t(lastTicket.service?.institution?.nameAm || lastTicket.service?.institution?.nameEn, lastTicket.service?.institution?.nameEn || lastTicket.service?.institution?.nameAm)}
                     </p>
                     <p>
-                      <span className="text-gray-400 font-bold">Priority: </span>
+                      <span className="text-gray-400 font-bold">{t('ቅድሚያ፡ ', 'Priority: ')}</span>
                       <span className="font-bold text-amber-700">{lastTicket.priority}</span>
                     </p>
                     <p className="text-[10px] text-gray-400 pt-1 border-t">
-                      Issued: {lastTicket.createdAt ? new Date(lastTicket.createdAt).toLocaleTimeString('en-US') : ''}
+                      {t('የወጣበት ሰዓት፡ ', 'Issued: ')}{lastTicket.createdAt ? new Date(lastTicket.createdAt).toLocaleTimeString(lang === 'am' ? 'am-ET' : 'en-US') : ''}
                     </p>
                   </div>
                 </div>

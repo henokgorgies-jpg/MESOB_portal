@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { useLanguage } from '@/contexts/language-context';
 
 export default function ErrorBoundary({
   error,
@@ -11,6 +12,8 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useLanguage();
+
   useEffect(() => {
     console.error('Unhandled Application Error:', error);
   }, [error]);
@@ -23,10 +26,10 @@ export default function ErrorBoundary({
         </div>
         <div className="space-y-2">
           <h2 className="text-xl font-bold text-gray-900">
-            ችግር አጋጥሟል / Something went wrong
+            {t('ችግር አጋጥሟል', 'Something went wrong')}
           </h2>
           <p className="text-sm text-gray-500">
-            {error.message || 'An unexpected error occurred. Please try again.'}
+            {t('ያልተጠበቀ ስህተት ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።', 'An unexpected error occurred. Please try again.')}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
@@ -35,14 +38,14 @@ export default function ErrorBoundary({
             className="inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors"
           >
             <RefreshCw size={16} />
-            <span>እንደገና ይሞክሩ (Try Again)</span>
+            <span>{t('እንደገና ይሞክሩ', 'Try Again')}</span>
           </button>
           <Link
             href="/"
             className="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors"
           >
             <Home size={16} />
-            <span>ወደ ዋና ገጽ (Home)</span>
+            <span>{t('ወደ ዋና ገጽ', 'Home')}</span>
           </Link>
         </div>
       </div>

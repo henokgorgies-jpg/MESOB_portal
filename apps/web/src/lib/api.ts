@@ -44,3 +44,32 @@ api.interceptors.response.use(
 
 // Typed fetch helpers
 export const fetcher = (url: string) => api.get(url).then((res) => res.data.data);
+
+type PaginatedResponse<T> = {
+  data: T[];
+  total: number;
+  page: number | string;
+  limit: number | string;
+  totalPages: number;
+};
+
+export async function fetchAllPages<T>(url: string): Promise<PaginatedResponse<T>> {
+  const pageSize = 500;
+  const [path, query = ''] = url.split('?', 2);
+  const params = new URLSearchParams(query);
+  params.set('page', '1');
+  params.set('limit', String(pageSize));
+
+  const firstPage: PaginatedResponse<T> = await fetcher(`${path}?${params.toString()}`);
+  const totalPages = Math.ceil(firstPage.total / pageSize);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, totalPages - 1) }, async (_, index) => {
+      params.set('page', String(index + 2));
+      const page: PaginatedResponse<T> = await fetcher(`${path}?${params.toString()}`);
+      return page;
+    }),
+  );
+  const data = [...firstPage.data, ...remainingPages.flatMap((page) => page.data)];
+
+  return { ...firstPage, data, page: 1, limit: data.length, totalPages: 1 };
+}

@@ -4,16 +4,16 @@ import { useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import { Search, Building2, ChevronRight, Phone, Mail, Clock } from 'lucide-react';
-import { fetcher } from '@/lib/api';
+import { fetchAllPages } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 
 export default function InstitutionsPage() {
   const [search, setSearch] = useState('');
   const { t } = useLanguage();
 
-  const { data, isLoading } = useSWR(
+  const { data, error, isLoading } = useSWR(
     `/institutions?${search ? `search=${encodeURIComponent(search)}` : ''}`,
-    fetcher
+    fetchAllPages<any>
   );
 
   return (
@@ -48,7 +48,11 @@ export default function InstitutionsPage() {
 
       {/* Institutions grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        {isLoading ? (
+        {error ? (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-8 text-center text-sm text-red-700">
+            {t('ተቋማትን መጫን አልተቻለም። እባክዎ በኋላ ይሞክሩ።', 'Unable to load institutions. Please try again later.')}
+          </div>
+        ) : isLoading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array(6).fill(0).map((_, i) => (
               <div key={i} className="bg-gray-100 rounded-xl h-48 animate-pulse" />

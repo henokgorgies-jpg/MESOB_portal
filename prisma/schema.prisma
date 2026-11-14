@@ -206,6 +206,7 @@ model User {
   otpCodes         OtpCode[]
   refreshTokens    RefreshToken[]
   citizenProfile   CitizenProfile?
+  newsComments     NewsComment[]
 
   @@index([email])
   @@index([phone])
@@ -838,8 +839,26 @@ model News {
   createdById String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+  comments    NewsComment[]
 
   @@map("news")
+}
+
+model NewsComment {
+  id        String        @id @default(cuid())
+  newsId    String
+  userId    String
+  content   String        @db.Text
+  status    ContentStatus @default(REVIEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  news News @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([newsId, status, createdAt])
+  @@index([userId])
+  @@map("news_comments")
 }
 
 model Announcement {

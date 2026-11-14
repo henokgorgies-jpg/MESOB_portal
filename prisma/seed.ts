@@ -45,6 +45,9 @@ async function main() {
   // ===== SUPER ADMIN USER =====
   const adminHash = await bcrypt.hash(adminPassword, 12);
   const superAdminRole = await prisma.role.findUnique({ where: { name: 'super_admin' } });
+  if (!superAdminRole) {
+    throw new Error('Required super_admin role was not seeded.');
+  }
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@mesob.et' },
@@ -66,6 +69,9 @@ async function main() {
   // ===== TEST CITIZEN =====
   const citizenHash = await bcrypt.hash(citizenPassword, 12);
   const citizenRole = await prisma.role.findUnique({ where: { name: 'citizen' } });
+  if (!citizenRole) {
+    throw new Error('Required citizen role was not seeded.');
+  }
   const citizen = await prisma.user.upsert({
     where: { email: 'citizen@test.et' },
     update: {},
@@ -185,6 +191,11 @@ async function main() {
   const civilCat = await prisma.serviceCategory.findUnique({ where: { slug: 'civil-status' } });
   const taxCat = await prisma.serviceCategory.findUnique({ where: { slug: 'tax-revenue' } });
   const justCat = await prisma.serviceCategory.findUnique({ where: { slug: 'justice-legal' } });
+
+  if (!tradeInst || !landInst || !cityInst || !revInst || !justiceInst ||
+      !bizCat || !landCat || !civilCat || !taxCat || !justCat) {
+    throw new Error('Required service institutions or categories are missing.');
+  }
 
   const services = [
     {
@@ -444,6 +455,33 @@ async function main() {
     });
   }
   console.log('✅ News seeded');
+
+  await prisma.page.upsert({
+    where: { slug: 'about' },
+    update: {},
+    create: {
+      slug: 'about',
+      titleAm: 'ስለ ወልቂጤ MESOB ማዕከል',
+      titleEn: 'About Wolkite MESOB Center',
+      contentAm: [
+        'የወልቂጤ MESOB አንድ ቤት አገልግሎት ማዕከል በብሔራዊው MESOB ኢኒሼቲቭ ስር በጉራጌ ዞን የሕዝብ አገልግሎት አሰጣጥን ለማዘመን ተቋቋመ። ማዕከሉ በርካታ የመንግሥት ተቋማትን በአንድ ቦታ በማሰባሰብ ዜጎች አገልግሎትን በቀላሉ እንዲያገኙ ያደርጋል።',
+        'ራዕይ',
+        'ለእያንዳንዱ የጉራጌ ዞን ዜጋ ጥራት ያለውን የሕዝብ አገልግሎት በክብር፣ በግልጽነትና በቅልጥፍና ማቅረብ።',
+        'ተልዕኮ',
+        'በዘመናዊ ዲጂታል ሥርዓቶችና በተቀናጁ ሂደቶች ዜጋን ያማከሉ የመንግሥት አገልግሎቶችን መስጠት፤ የአገልግሎት ጊዜን መቀነስና የዜጎችን እርካታ ማሳደግ።',
+      ].join('\n\n'),
+      contentEn: [
+        'The Wolkite MESOB One-Stop Service Center was established under the National MESOB Initiative to modernize public service delivery in Gurage Zone. It brings government institutions together so citizens can access services more easily.',
+        'Vision',
+        'Provide every citizen in Gurage Zone with quality public services delivered with dignity, transparency, and efficiency.',
+        'Mission',
+        'Deliver integrated, citizen-centered government services through modern digital systems and streamlined processes, reducing service time and improving citizen satisfaction.',
+      ].join('\n\n'),
+      status: ContentStatus.PUBLISHED,
+      publishedAt: new Date(),
+    },
+  });
+  console.log('✅ About page seeded');
 
   console.log('\n🎉 Database seeding completed successfully!');
   console.log('\n📋 Test Credentials:');

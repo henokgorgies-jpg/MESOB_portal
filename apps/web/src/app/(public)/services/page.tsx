@@ -4,10 +4,10 @@ import { useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import {
-  Search, Filter, Clock, ChevronRight, Wifi, WifiOff,
+  Search, Filter, Clock, Wifi, WifiOff,
   ClipboardList, Building2, Tag
 } from 'lucide-react';
-import { fetcher } from '@/lib/api';
+import { fetchAllPages, fetcher } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { formatCurrency } from '@/lib/utils';
 
@@ -15,52 +15,22 @@ export default function ServicesPage() {
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [institutionId, setInstitutionId] = useState('');
-  const [page, setPage] = useState(1);
   const { t } = useLanguage();
 
   const params = new URLSearchParams();
   if (search) params.set('search', search);
   if (categoryId) params.set('categoryId', categoryId);
   if (institutionId) params.set('institutionId', institutionId);
-  params.set('page', String(page));
-  params.set('limit', '12');
 
-  const { data, isLoading } = useSWR(`/services?${params}`, fetcher);
+  const { data, error, isLoading } = useSWR(
+    `/services?${params}`,
+    fetchAllPages<any>,
+  );
   const { data: categories } = useSWR('/services/categories', fetcher);
-  const { data: institutions } = useSWR('/institutions?limit=50', fetcher);
-  const serviceGroups = [
-    {
-      title: t('ለአካባቢው ደንበኞች', 'For Local Customers'),
-      items: [
-        t('በ2 ቀን አስቸኳይ የፓስፖርት እድሳት አገልግሎት', '2-day urgent passport renewal service'),
-        t('በ5 ቀን አስቸኳይ የፓስፖርት እድሳት አገልግሎት', '5-day urgent passport renewal service'),
-        t('የጠፋ ወይም የተጎዳ ፓስፖርት አስቸኳይ እድሳት', 'Urgent lost and damaged passport renewal services'),
-        t('የጠፋ ወይም የተሰረቀ ፓስፖርት አስቸኳይ አገልግሎት', 'Urgent lost or stolen passport service'),
-      ],
-    },
-    {
-      title: t('ለዓለም አቀፍና ለዲያስፖራ ደንበኞች', 'For International and Diaspora Customers'),
-      items: [
-        t('አስቸኳይ ጊዜያዊ የመኖሪያ ፈቃድ ካርድ አገልግሎት', 'Urgent temporary residence permit card services'),
-        t('አስቸኳይ ቋሚ የመኖሪያ ካርድ አገልግሎት', 'Urgent permanent residence card services'),
-        t('የኢንቨስትመንት ቪዛ አገልግሎት', 'Investment visa services'),
-        t('የሥራ ቪዛ IV አገልግሎት', 'Work visa IV service provision'),
-        t('አስቸኳይ የኢትዮጵያ ዜግነት መታወቂያ ካርድ', 'Urgent Ethiopian origin ID card'),
-        t('ከ18 ዓመት በታች ለሆኑ የኢትዮጵያ ዜግነት መታወቂያ ካርድ አገልግሎት', 'Urgent Ethiopian Origin ID card service for those under 18 years of age'),
-      ],
-    },
-    {
-      title: t('የመንግሥት አገልግሎቶች ለንግድ', 'Government Services for Business'),
-      items: [
-        t('የንግድ ፈቃዶችን፣ ውሎችንና የውጭ ንግድ ሰነዶችን ማረጋገጥና ማጽደቅ', 'Document authentication and legalization for trade licenses, contracts, and foreign business documents'),
-        t('የውጭ ዜጎች የሥራ ፈቃድ መስጠት', 'Issuance of expatriate work permits'),
-        t('የሥራ፣ የኢንቨስትመንትና የመኖሪያ ቪዛዎችን ማስኬድ', 'Processing of work, investment, and residence visas'),
-        t('የንግድ ውሎችንና የውክልና ሰነዶችን ማረጋገጥ', 'Authentication of business contracts and powers of attorney'),
-        t('የትምህርት ሰነዶችን ማረጋገጥና እንደገና ማረጋገጥ', 'Verification and recertification of educational documents'),
-        t('ለብሔራዊ መታወቂያ ቀጠሮ መያዝ፣ ማተምና ማዘመን', 'National ID booking, printing, and updates'),
-      ],
-    },
-  ];
+  const { data: institutions } = useSWR(
+    '/institutions',
+    fetchAllPages<any>,
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -79,7 +49,7 @@ export default function ServicesPage() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('አገልግሎቶችን ፈልጉ...', 'Search services...')}
                 className="flex-1 text-gray-800 placeholder-gray-400 outline-none text-sm bg-transparent"
               />
@@ -90,27 +60,6 @@ export default function ServicesPage() {
           </div>
         </div>
       </div>
-
-      <section className="bg-white py-12 md:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid divide-y divide-gray-200 border-y border-gray-200 md:grid-cols-3 md:divide-x md:divide-y-0">
-            {serviceGroups.map((group, index) => (
-              <div key={group.title} className="py-7 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
-                <p className="mb-3 text-xs font-bold uppercase text-secondary-700">0{index + 1}</p>
-                <h2 className="mb-5 text-lg font-bold leading-snug text-gray-950">{group.title}</h2>
-                <ul className="space-y-3">
-                  {group.items.map((item) => (
-                    <li key={item} className="flex gap-3 text-sm leading-6 text-gray-600">
-                      <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-primary-600" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
         <div role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
@@ -138,7 +87,7 @@ export default function ServicesPage() {
                 </label>
                 <select
                   value={categoryId}
-                  onChange={(e) => { setCategoryId(e.target.value); setPage(1); }}
+                  onChange={(e) => setCategoryId(e.target.value)}
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   <option value="">{t('ሁሉም ምድቦች', 'All Categories')}</option>
@@ -155,7 +104,7 @@ export default function ServicesPage() {
                 </label>
                 <select
                   value={institutionId}
-                  onChange={(e) => { setInstitutionId(e.target.value); setPage(1); }}
+                  onChange={(e) => setInstitutionId(e.target.value)}
                   className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   <option value="">{t('ሁሉም ተቋማት', 'All Institutions')}</option>
@@ -166,7 +115,7 @@ export default function ServicesPage() {
               </div>
 
               <button
-                onClick={() => { setSearch(''); setCategoryId(''); setInstitutionId(''); setPage(1); }}
+                onClick={() => { setSearch(''); setCategoryId(''); setInstitutionId(''); }}
                 className="w-full text-sm text-primary-600 hover:text-primary-800 font-medium"
               >
                 {t('ማጣሪያ ሰርዝ', 'Clear Filters')}
@@ -182,7 +131,11 @@ export default function ServicesPage() {
               </p>
             </div>
 
-            {isLoading ? (
+            {error ? (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-8 text-center text-sm text-red-700">
+                {t('አገልግሎቶችን መጫን አልተቻለም። እባክዎ በኋላ ይሞክሩ።', 'Unable to load services. Please try again later.')}
+              </div>
+            ) : isLoading ? (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {Array(12).fill(0).map((_, i) => (
                   <div key={i} className="bg-gray-100 rounded-xl h-52 animate-pulse" />
@@ -251,24 +204,6 @@ export default function ServicesPage() {
                   ))}
                 </div>
 
-                {/* Pagination */}
-                {data.totalPages > 1 && (
-                  <div className="flex justify-center gap-2 mt-8">
-                    {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((p) => (
-                      <button
-                        key={p}
-                        onClick={() => setPage(p)}
-                        className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
-                          p === page
-                            ? 'bg-primary-600 text-white'
-                            : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </>
             )}
           </div>

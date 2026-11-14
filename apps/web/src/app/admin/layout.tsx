@@ -42,21 +42,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const navLinks = [
-    { href: '/admin/dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { href: '/admin/institutions', label: 'Institutions', icon: Building2 },
-    { href: '/admin/services', label: 'Services Catalogue', icon: ClipboardList },
-    { href: '/admin/complaints', label: 'Complaints & Issues', icon: MessageSquare },
-    { href: '/reception', label: 'Reception & Queue Desk', icon: Ticket },
+    { href: '/admin/dashboard', labelAm: 'የዳሽቦርድ አጠቃላይ እይታ', labelEn: 'Dashboard Overview', icon: LayoutDashboard },
+    { href: '/admin/institutions', labelAm: 'ተቋማት', labelEn: 'Institutions', icon: Building2 },
+    { href: '/admin/services', labelAm: 'የአገልግሎት ካታሎግ', labelEn: 'Services Catalogue', icon: ClipboardList },
+    { href: '/admin/complaints', labelAm: 'ቅሬታዎችና ጉዳዮች', labelEn: 'Complaints & Issues', icon: MessageSquare },
+    { href: '/reception', labelAm: 'መቀበያና ወረፋ ዴስክ', labelEn: 'Reception & Queue Desk', icon: Ticket },
   ];
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col md:flex-row">
       {/* Mobile Bar */}
       <div className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-        <span className="font-bold text-sm">Wolkite MESOB Admin</span>
-        <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1">
-          {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <span className="font-bold text-sm">{t('ወልቂጤ MESOB አስተዳደር', 'Wolkite MESOB Admin')}</span>
+        <div className="flex items-center gap-3">
+          <button onClick={() => setLang(lang === 'am' ? 'en' : 'am')} className="flex items-center gap-1 text-xs" aria-label={t('ቋንቋ ቀይር', 'Change language')}>
+            <Globe size={14} />{lang === 'am' ? 'English' : 'አማርኛ'}
+          </button>
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1" aria-label={t('ምናሌ ክፈት', 'Toggle menu')}>
+            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
       {/* Admin Sidebar */}
@@ -72,14 +77,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div>
             <h1 className="font-bold text-sm text-white leading-tight">Wolkite MESOB</h1>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Management Console</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">{t('የአስተዳደር ማዕከል', 'Management Console')}</p>
           </div>
         </div>
 
         <div className="p-4 bg-slate-950/60 border-b border-slate-800 text-xs">
           <p className="font-bold text-white truncate">{user.firstName} {user.lastName}</p>
           <span className="inline-block bg-secondary-500/20 text-secondary-300 text-[10px] font-bold px-2 py-0.5 rounded mt-1">
-            {user.roles?.[0] || 'Administrator'}
+            {user.roles?.[0] || t('አስተዳዳሪ', 'Administrator')}
           </span>
         </div>
 
@@ -100,7 +105,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               >
                 <Icon size={16} />
-                <span>{item.label}</span>
+                <span>{t(item.labelAm, item.labelEn)}</span>
               </Link>
             );
           })}
@@ -108,10 +113,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
           <Link href="/" className="hover:text-white transition-colors">
-            ← Public Portal
+            ← {t('የሕዝብ ፖርታል', 'Public Portal')}
           </Link>
           <button onClick={logout} className="text-red-400 hover:text-red-300 transition-colors">
-            Logout
+            {t('ውጣ', 'Logout')}
           </button>
         </div>
       </aside>
@@ -120,15 +125,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <header className="hidden md:flex bg-white border-b border-gray-200 px-8 py-3.5 items-center justify-between shadow-sm">
           <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            Wolkite MESOB Integrated Management System
+            {t('ወልቂጤ MESOB የተቀናጀ አስተዳደር ሥርዓት', 'Wolkite MESOB Integrated Management System')}
           </p>
           <div className="flex items-center gap-3">
+            <button onClick={() => setLang(lang === 'am' ? 'en' : 'am')} className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-primary-700" aria-label={t('ቋንቋ ቀይር', 'Change language')}>
+              <Globe size={14} />{lang === 'am' ? 'English' : 'አማርኛ'}
+            </button>
             <Link
               href="/reception/display"
               target="_blank"
               className="text-xs font-semibold text-primary-600 hover:underline"
             >
-              Open Hall Display ↗
+              {t('የአዳራሽ ማሳያን ክፈት', 'Open Hall Display')} ↗
             </Link>
           </div>
         </header>

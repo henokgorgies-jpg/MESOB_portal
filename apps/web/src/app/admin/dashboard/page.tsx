@@ -15,50 +15,52 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { fetcher } from '@/lib/api';
+import { useLanguage } from '@/contexts/language-context';
 
 export default function AdminDashboardPage() {
+  const { t } = useLanguage();
   const { data: overview, isLoading: overviewLoading } = useSWR('/dashboard/overview', fetcher);
   const { data: instPerf } = useSWR('/dashboard/institution-performance', fetcher);
   const { data: topServices } = useSWR('/dashboard/top-services', fetcher);
 
   const stats = [
     {
-      title: "Today's Citizen Visits",
+      title: t('የዛሬ የዜጎች ጉብኝት', "Today's Citizen Visits"),
       value: overview?.todayTickets || 0,
       icon: Users,
       color: 'text-blue-600',
       bg: 'bg-blue-50',
     },
     {
-      title: 'Active In-Queue / Waiting',
+      title: t('በወረፋ ላይ ያሉ', 'Active In-Queue / Waiting'),
       value: overview?.activeQueues || 0,
       icon: Ticket,
       color: 'text-amber-600',
       bg: 'bg-amber-50',
     },
     {
-      title: 'Avg Waiting Time',
-      value: `${overview?.avgWaitMinutes || 8} min`,
+      title: t('አማካይ የመጠበቂያ ጊዜ', 'Avg Waiting Time'),
+      value: t(`${overview?.avgWaitMinutes || 8} ደቂቃ`, `${overview?.avgWaitMinutes || 8} min`),
       icon: Clock,
       color: 'text-indigo-600',
       bg: 'bg-indigo-50',
     },
     {
-      title: 'Active Institutions',
+      title: t('ንቁ ተቋማት', 'Active Institutions'),
       value: overview?.activeInstitutions || 15,
       icon: Building2,
       color: 'text-green-600',
       bg: 'bg-green-50',
     },
     {
-      title: 'Total Applications',
+      title: t('ጠቅላላ ማመልከቻዎች', 'Total Applications'),
       value: overview?.totalApplications || 0,
       icon: FileText,
       color: 'text-purple-600',
       bg: 'bg-purple-50',
     },
     {
-      title: 'Open Complaints',
+      title: t('ክፍት ቅሬታዎች', 'Open Complaints'),
       value: overview?.complaintsOpen || 0,
       icon: AlertCircle,
       color: 'text-red-600',
@@ -72,10 +74,10 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            MESOB Operations & Service Performance Dashboard
+            {t('የMESOB ኦፕሬሽንና የአገልግሎት አፈጻጸም ዳሽቦርድ', 'MESOB Operations & Service Performance Dashboard')}
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            Real-time public service metrics for Wolkite One-Stop Service Center
+            {t('ለወልቂጤ አንድ ቤት ማዕከል የሕዝብ አገልግሎት በቀጥታ መለኪያዎች', 'Real-time public service metrics for Wolkite One-Stop Service Center')}
           </p>
         </div>
 
@@ -84,7 +86,7 @@ export default function AdminDashboardPage() {
             href="/reception"
             className="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
           >
-            Reception Queue Desk →
+            {t('መቀበያ ወረፋ ዴስክ', 'Reception Queue Desk')} →
           </Link>
         </div>
       </div>
@@ -117,17 +119,17 @@ export default function AdminDashboardPage() {
         <div className="p-5 border-b border-gray-100 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              Participating Institutions Service Performance (30 Days)
+              {t('የተሳታፊ ተቋማት የአገልግሎት አፈጻጸም (30 ቀናት)', 'Participating Institutions Service Performance (30 Days)')}
             </h2>
             <p className="text-xs text-gray-500">
-              Track throughput, completion rates, average wait durations, and complaint records
+              {t('የአገልግሎት ብዛትን፣ የማጠናቀቅ መጠንን፣ አማካይ የመጠበቂያ ጊዜንና የቅሬታ መዝገቦችን ይከታተሉ', 'Track throughput, completion rates, average wait durations, and complaint records')}
             </p>
           </div>
           <Link
             href="/admin/institutions"
             className="text-xs font-semibold text-primary-600 hover:underline flex items-center gap-1"
           >
-            Manage Institutions <ExternalLink size={12} />
+            {t('ተቋማትን ያስተዳድሩ', 'Manage Institutions')} <ExternalLink size={12} />
           </Link>
         </div>
 
@@ -135,12 +137,12 @@ export default function AdminDashboardPage() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-500 uppercase tracking-wider font-semibold">
-                <th className="py-3 px-5">Institution</th>
-                <th className="py-3 px-5 text-center">Total Serviced</th>
-                <th className="py-3 px-5 text-center">Completed</th>
-                <th className="py-3 px-5 text-center">Completion Rate</th>
-                <th className="py-3 px-5 text-center">Avg Wait Time</th>
-                <th className="py-3 px-5 text-center">Complaints</th>
+                <th className="py-3 px-5">{t('ተቋም', 'Institution')}</th>
+                <th className="py-3 px-5 text-center">{t('ጠቅላላ አገልግሎት', 'Total Serviced')}</th>
+                <th className="py-3 px-5 text-center">{t('የተጠናቀቁ', 'Completed')}</th>
+                <th className="py-3 px-5 text-center">{t('የማጠናቀቂያ መጠን', 'Completion Rate')}</th>
+                <th className="py-3 px-5 text-center">{t('አማካይ የመጠበቂያ ጊዜ', 'Avg Wait Time')}</th>
+                <th className="py-3 px-5 text-center">{t('ቅሬታዎች', 'Complaints')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium">
@@ -149,7 +151,7 @@ export default function AdminDashboardPage() {
                 : [
                     {
                       id: '1',
-                      nameEn: 'Gurage Zone Trade & Industry Office',
+                      nameEn: 'Gurage Zone Trade & Industry Office', nameAm: 'የጉራጌ ዞን ንግድና ኢንዱስትሪ ቢሮ',
                       totalServiced: 342,
                       completed: 331,
                       completionRate: 97,
@@ -158,7 +160,7 @@ export default function AdminDashboardPage() {
                     },
                     {
                       id: '2',
-                      nameEn: 'Gurage Zone Land Administration Office',
+                      nameEn: 'Gurage Zone Land Administration Office', nameAm: 'የጉራጌ ዞን መሬት አስተዳደር ቢሮ',
                       totalServiced: 289,
                       completed: 265,
                       completionRate: 91,
@@ -167,7 +169,7 @@ export default function AdminDashboardPage() {
                     },
                     {
                       id: '3',
-                      nameEn: 'Wolkite City Administration',
+                      nameEn: 'Wolkite City Administration', nameAm: 'ወልቂጤ ከተማ አስተዳደር',
                       totalServiced: 512,
                       completed: 504,
                       completionRate: 98,
@@ -176,7 +178,7 @@ export default function AdminDashboardPage() {
                     },
                     {
                       id: '4',
-                      nameEn: 'Gurage Zone Revenue Authority',
+                      nameEn: 'Gurage Zone Revenue Authority', nameAm: 'የጉራጌ ዞን ገቢዎች ባለሥልጣን',
                       totalServiced: 418,
                       completed: 410,
                       completionRate: 98,
@@ -185,7 +187,7 @@ export default function AdminDashboardPage() {
                     },
                     {
                       id: '5',
-                      nameEn: 'Gurage Zone Justice Office',
+                      nameEn: 'Gurage Zone Justice Office', nameAm: 'የጉራጌ ዞን ፍትሕ ቢሮ',
                       totalServiced: 184,
                       completed: 180,
                       completionRate: 97,
@@ -195,7 +197,7 @@ export default function AdminDashboardPage() {
                   ]
               ).map((inst: any) => (
                 <tr key={inst.id} className="hover:bg-gray-50/80 transition-colors">
-                  <td className="py-3.5 px-5 font-bold text-gray-900">{inst.nameEn}</td>
+                  <td className="py-3.5 px-5 font-bold text-gray-900">{t(inst.nameAm || inst.nameEn, inst.nameEn || inst.nameAm)}</td>
                   <td className="py-3.5 px-5 text-center font-mono">{inst.totalServiced}</td>
                   <td className="py-3.5 px-5 text-center font-mono text-green-700 font-bold">
                     {inst.completed}
@@ -206,7 +208,7 @@ export default function AdminDashboardPage() {
                     </span>
                   </td>
                   <td className="py-3.5 px-5 text-center font-mono text-gray-600">
-                    {inst.avgWaitMinutes} min
+                    {t(`${inst.avgWaitMinutes} ደቂቃ`, `${inst.avgWaitMinutes} min`)}
                   </td>
                   <td className="py-3.5 px-5 text-center">
                     <span
@@ -230,7 +232,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
           <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-            High Volume Public Services
+            {t('በብዛት የሚሰጡ የሕዝብ አገልግሎቶች', 'High Volume Public Services')}
           </h3>
           <div className="space-y-3">
             {[
@@ -251,7 +253,7 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <span className="font-mono font-bold text-primary-700 bg-primary-50 px-2.5 py-1 rounded-lg">
-                  {svc.count} requests
+                  {t(`${svc.count} ጥያቄዎች`, `${svc.count} requests`)}
                 </span>
               </div>
             ))}
@@ -260,24 +262,24 @@ export default function AdminDashboardPage() {
 
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
           <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-            Center Service Guidelines & Quality Standards
+            {t('የማዕከሉ አገልግሎት መመሪያዎችና የጥራት ደረጃዎች', 'Center Service Guidelines & Quality Standards')}
           </h3>
           <ul className="space-y-3 text-xs text-gray-600 leading-relaxed">
             <li className="flex items-start gap-2">
               <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
-              <span>Target Average Waiting Time for all walk-in visitors: <strong>under 15 minutes</strong>.</span>
+              <span>{t('ለሁሉም በአካል ለሚመጡ ደንበኞች የመጠበቂያ ጊዜ ከ', 'Target average waiting time for walk-in visitors: ')}<strong>{t('15 ደቂቃ በታች', 'under 15 minutes')}</strong>{t(' እንዲሆን ያድርጉ።', '.')}</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
-              <span>Priority queues strictly enforced for senior citizens, persons with disabilities, and expectant mothers.</span>
+              <span>{t('ለአረጋውያን፣ ለአካል ጉዳተኞችና ለነፍሰ ጡር እናቶች ቅድሚያ ወረፋ በጥብቅ ይተግብሩ።', 'Priority queues are strictly enforced for senior citizens, persons with disabilities, and expectant mothers.')}</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
-              <span>Complaint resolution SLA deadline: <strong>maximum 7 calendar days</strong> with citizen status updates.</span>
+              <span>{t('የቅሬታ መፍትሄ ጊዜ፡ ከ', 'Complaint resolution deadline: ')}<strong>{t('7 የቀን መቁጠሪያ ቀናት ከፍተኛ', 'maximum 7 calendar days')}</strong>{t(' አይበልጥም፤ ዜጎችንም በሂደቱ ያሳውቁ።', ', with status updates to citizens.')}</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
-              <span>All staff must initiate service sessions on the counter terminal immediately upon calling a ticket.</span>
+              <span>{t('ቲኬት ከተጠራ በኋላ ሁሉም ሠራተኞች በመስኮት ተርሚናል ላይ የአገልግሎት ሂደቱን ወዲያውኑ ይጀምሩ።', 'Staff should start the service session on the counter terminal immediately after calling a ticket.')}</span>
             </li>
           </ul>
         </div>

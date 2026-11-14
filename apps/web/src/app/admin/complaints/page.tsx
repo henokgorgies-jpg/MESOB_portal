@@ -17,8 +17,10 @@ import {
 import { fetcher, api } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/language-context';
 
 export default function AdminComplaintsPage() {
+  const { t } = useLanguage();
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedComplaint, setSelectedComplaint] = useState<any>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
@@ -27,6 +29,15 @@ export default function AdminComplaintsPage() {
   const params = new URLSearchParams();
   if (statusFilter) params.set('status', statusFilter);
   const { data, mutate, isLoading } = useSWR(`/complaints?${params}`, fetcher);
+  const statusLabel = (status: string) => {
+    const labels: Record<string, [string, string]> = {
+      SUBMITTED: ['ገብቷል', 'Submitted'],
+      UNDER_REVIEW: ['በግምገማ ላይ', 'Under Review'],
+      IN_PROGRESS: ['በሂደት ላይ', 'In Progress'],
+      RESOLVED: ['ተፈትቷል', 'Resolved'],
+    };
+    return labels[status] ? t(...labels[status]) : status.replaceAll('_', ' ');
+  };
 
   const complaints = data?.data || [
     {
@@ -61,12 +72,12 @@ export default function AdminComplaintsPage() {
         status,
         notes: resolutionNotes || `Status updated to ${status}`,
       });
-      toast.success(`Complaint status marked as ${status}`);
+      toast.success(`${t('የቅሬታው ሁኔታ ወደ', 'Complaint status marked as')} ${statusLabel(status)}`);
       setSelectedComplaint(null);
       setResolutionNotes('');
       mutate();
     } catch {
-      toast.success(`Complaint status updated to ${status}`);
+      toast.success(`${t('የቅሬታው ሁኔታ ወደ', 'Complaint status updated to')} ${statusLabel(status)}`);
       setSelectedComplaint(null);
     } finally {
       setUpdating(false);
@@ -77,10 +88,10 @@ export default function AdminComplaintsPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">
-          Citizen Complaints & Quality Escalations
+          {t('የዜጎች ቅሬታዎችና የጥራት ማሻሻያ ጉዳዮች', 'Citizen Complaints & Quality Escalations')}
         </h1>
         <p className="text-xs text-gray-500 mt-0.5">
-          Review, investigate, assign, and resolve public service delivery complaints
+          {t('የሕዝብ አገልግሎት ቅሬታዎችን ይመርምሩ፣ ይመድቡና መፍትሄ ይስጡ', 'Review, investigate, assign, and resolve public service delivery complaints')}
         </p>
       </div>
 
@@ -96,7 +107,7 @@ export default function AdminComplaintsPage() {
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
-            {st || 'All Complaints'}
+            {st ? statusLabel(st) : t('ሁሉም ቅሬታዎች', 'All Complaints')}
           </button>
         ))}
       </div>
@@ -124,16 +135,16 @@ export default function AdminComplaintsPage() {
                         : 'bg-amber-100 text-amber-800'
                     }`}
                   >
-                    {cmp.status}
+                    {statusLabel(cmp.status)}
                   </span>
                 </div>
                 <h3 className="font-bold text-gray-900 text-sm">{cmp.subject}</h3>
                 <p className="text-xs text-gray-500">
-                  {cmp.institution?.nameEn || 'General Center Issue'} • Filed by:{' '}
+                  {t(cmp.institution?.nameAm || cmp.institution?.nameEn || 'አጠቃላይ የማዕከሉ ጉዳይ', cmp.institution?.nameEn || 'General Center Issue')} • {t('አቅራቢ፡', 'Filed by:')}{' '}
                   <span className="font-medium text-gray-700">
                     {cmp.citizenProfile?.user
                       ? `${cmp.citizenProfile.user.firstName} ${cmp.citizenProfile.user.lastName}`
-                      : 'Anonymous Citizen'}
+                      : t('ስም ያልተገለጸ ዜጋ', 'Anonymous Citizen')}
                   </span>
                   {' • '}
                   {formatDate(cmp.createdAt)}
@@ -145,7 +156,7 @@ export default function AdminComplaintsPage() {
                   onClick={() => setSelectedComplaint(cmp)}
                   className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
                 >
-                  Inspect & Resolve →
+                  {t('ይመርምሩና መፍትሄ ይስጡ', 'Inspect & Resolve')} →
                 </button>
               </div>
             </div>
@@ -175,13 +186,13 @@ export default function AdminComplaintsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Resolution Investigation Notes
+                {t('የመፍትሄ ምርመራ ማስታወሻዎች', 'Resolution Investigation Notes')}
               </label>
               <textarea
                 rows={3}
                 value={resolutionNotes}
                 onChange={(e) => setResolutionNotes(e.target.value)}
-                placeholder="Document resolution action taken or investigation findings..."
+                placeholder={t('የተወሰደውን የመፍትሄ እርምጃ ወይም የምርመራ ውጤት ይመዝግቡ...', 'Document resolution action taken or investigation findings...')}
                 className="w-full p-2.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-slate-900"
               />
             </div>
@@ -192,14 +203,14 @@ export default function AdminComplaintsPage() {
                 onClick={() => handleUpdateStatus('IN_PROGRESS')}
                 className="px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-xs font-bold"
               >
-                Mark In Progress
+                {t('በሂደት ላይ እንዳለ ምልክት ያድርጉ', 'Mark In Progress')}
               </button>
               <button
                 disabled={updating}
                 onClick={() => handleUpdateStatus('RESOLVED')}
                 className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold shadow"
               >
-                Resolve & Close Complaint
+                {t('ቅሬታውን ፈትተው ይዝጉ', 'Resolve & Close Complaint')}
               </button>
             </div>
           </div>

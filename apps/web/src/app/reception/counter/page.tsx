@@ -12,14 +12,15 @@ import {
   Clock,
   Building2,
   UserCheck,
-  RotateCcw
+  RotateCcw,
+  Globe
 } from 'lucide-react';
 import { fetcher, api } from '@/lib/api';
 import { useLanguage } from '@/contexts/language-context';
 import { toast } from 'sonner';
 
 export default function CounterOfficerPage() {
-  const { t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const [counterNumber, setCounterNumber] = useState('Counter 02');
   const [currentTicket, setCurrentTicket] = useState<any>(null);
   const [servingState, setServingState] = useState<'IDLE' | 'CALLED' | 'IN_SERVICE'>('IDLE');
@@ -39,10 +40,10 @@ export default function CounterOfficerPage() {
       if (ticket) {
         setCurrentTicket(ticket);
         setServingState('CALLED');
-        toast.success(`Calling Ticket: ${ticket.ticketNumber}`);
+        toast.success(`${t('ቲኬት በመጥራት ላይ፡', 'Calling Ticket:')} ${ticket.ticketNumber}`);
         refreshQueue();
       } else {
-        toast.info('No waiting tickets in queue.');
+        toast.info(t('በወረፋ ውስጥ የሚጠብቅ ቲኬት የለም።', 'No waiting tickets in queue.'));
       }
     } catch {
       // Mock call next if offline
@@ -50,9 +51,9 @@ export default function CounterOfficerPage() {
         const next = waiting[0];
         setCurrentTicket(next);
         setServingState('CALLED');
-        toast.success(`Calling ${next.ticketNumber}`);
+        toast.success(`${t('በመጥራት ላይ፡', 'Calling')} ${next.ticketNumber}`);
       } else {
-        toast.info('No tickets waiting.');
+        toast.info(t('የሚጠብቅ ቲኬት የለም።', 'No tickets waiting.'));
       }
     } finally {
       setLoading(false);
@@ -65,7 +66,7 @@ export default function CounterOfficerPage() {
     try {
       await api.put(`/queue/${currentTicket.id}/start`);
       setServingState('IN_SERVICE');
-      toast.success('Service started');
+      toast.success(t('አገልግሎቱ ተጀምሯል', 'Service started'));
     } catch {
       setServingState('IN_SERVICE');
     } finally {
@@ -78,7 +79,7 @@ export default function CounterOfficerPage() {
     setLoading(true);
     try {
       await api.put(`/queue/${currentTicket.id}/complete`);
-      toast.success(`Completed Ticket: ${currentTicket.ticketNumber}`);
+      toast.success(`${t('ቲኬት ተጠናቋል፡', 'Completed Ticket:')} ${currentTicket.ticketNumber}`);
       setCurrentTicket(null);
       setServingState('IDLE');
       refreshQueue();
@@ -95,7 +96,7 @@ export default function CounterOfficerPage() {
     setLoading(true);
     try {
       await api.put(`/queue/${currentTicket.id}/no-show`);
-      toast.warning(`Marked No-Show: ${currentTicket.ticketNumber}`);
+      toast.warning(`${t('አልመጣም ተብሎ ተመዝግቧል፡', 'Marked No-Show:')} ${currentTicket.ticketNumber}`);
       setCurrentTicket(null);
       setServingState('IDLE');
       refreshQueue();
@@ -117,22 +118,25 @@ export default function CounterOfficerPage() {
               {t('የመስኮት ሰራተኛ ዴስክ', 'Counter Service Terminal')}
             </span>
             <h1 className="text-xl font-bold text-gray-900 mt-1">
-              Wolkite MESOB — Queue Officer
+              {t('ወልቂጤ MESOB — የወረፋ ሰራተኛ', 'Wolkite MESOB — Queue Officer')}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button onClick={() => setLang(lang === 'am' ? 'en' : 'am')} className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-primary-700" aria-label={t('ቋንቋ ቀይር', 'Change language')}>
+              <Globe size={14} />{lang === 'am' ? 'English' : 'አማርኛ'}
+            </button>
             <span className="text-xs font-semibold text-gray-600">{t('መስኮት ምረጥ:', 'Select Counter:')}</span>
             <select
               value={counterNumber}
               onChange={(e) => setCounterNumber(e.target.value)}
               className="p-2 border border-gray-300 rounded-lg text-xs font-bold bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 outline-none"
             >
-              <option value="Counter 01">Counter 01 (Land & Property)</option>
-              <option value="Counter 02">Counter 02 (Trade & Business)</option>
-              <option value="Counter 03">Counter 03 (Civil Status)</option>
-              <option value="Counter 04">Counter 04 (Tax & Revenue)</option>
-              <option value="Counter 05">Counter 05 (Justice & Legal)</option>
+              <option value="Counter 01">{t('መስኮት 01 (መሬትና ንብረት)', 'Counter 01 (Land & Property)')}</option>
+              <option value="Counter 02">{t('መስኮት 02 (ንግድና ንግድ ሥራ)', 'Counter 02 (Trade & Business)')}</option>
+              <option value="Counter 03">{t('መስኮት 03 (የሲቪል ሁኔታ)', 'Counter 03 (Civil Status)')}</option>
+              <option value="Counter 04">{t('መስኮት 04 (ግብርና ገቢ)', 'Counter 04 (Tax & Revenue)')}</option>
+              <option value="Counter 05">{t('መስኮት 05 (ፍትህና ሕግ)', 'Counter 05 (Justice & Legal)')}</option>
             </select>
             <Link
               href="/reception"
@@ -166,7 +170,7 @@ export default function CounterOfficerPage() {
                     : 'bg-gray-100 text-gray-600'
                 }`}
               >
-                {servingState}
+                  {servingState === 'IDLE' ? t('ዝግጁ', 'READY') : servingState === 'CALLED' ? t('ተጠርቷል', 'CALLED') : t('በአገልግሎት ላይ', 'IN SERVICE')}
               </span>
             </div>
 
@@ -174,14 +178,14 @@ export default function CounterOfficerPage() {
             {currentTicket ? (
               <div className="bg-primary-50/50 border-2 border-primary-200 rounded-2xl p-6 text-center space-y-4">
                 <div>
-                  <span className="text-xs uppercase font-bold text-primary-600">Active Ticket Number</span>
+                  <span className="text-xs uppercase font-bold text-primary-600">{t('ንቁ የቲኬት ቁጥር', 'Active Ticket Number')}</span>
                   <h3 className="text-5xl font-black font-mono text-primary-900 tracking-wider mt-1">
                     {currentTicket.ticketNumber}
                   </h3>
                 </div>
 
                 <div className="text-sm font-semibold text-gray-800">
-                  {currentTicket.service?.nameEn || 'Government Service Request'}
+                  {t(currentTicket.service?.nameAm || currentTicket.service?.nameEn || 'የመንግሥት አገልግሎት ጥያቄ', currentTicket.service?.nameEn || 'Government Service Request')}
                 </div>
 
                 <div className="flex flex-wrap justify-center gap-3 pt-4 border-t border-primary-200">
@@ -252,21 +256,21 @@ export default function CounterOfficerPage() {
                 </div>
               ) : (
                 <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                  {waiting.map((t: any, idx: number) => (
+                  {waiting.map((ticket: any, idx: number) => (
                     <div
-                      key={t.id || idx}
+                      key={ticket.id || idx}
                       className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between text-xs"
                     >
                       <div>
                         <span className="font-mono font-bold text-primary-700 block">
-                          {t.ticketNumber}
+                          {ticket.ticketNumber}
                         </span>
                         <span className="text-[11px] text-gray-500 truncate max-w-[140px] block">
-                          {t.service?.nameEn || 'Public Service'}
+                          {t(ticket.service?.nameAm || ticket.service?.nameEn || 'የሕዝብ አገልግሎት', ticket.service?.nameEn || 'Public Service')}
                         </span>
                       </div>
                       <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
-                        {t.priority}
+                        {t(ticket.priority, ticket.priority)}
                       </span>
                     </div>
                   ))}

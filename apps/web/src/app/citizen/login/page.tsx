@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Phone, Mail, ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
+import { Lock, Phone, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useLanguage } from '@/contexts/language-context';
 import { toast } from 'sonner';
@@ -122,19 +122,14 @@ export default function CitizenLoginPage() {
               </Link>
             </p>
             <div className="mt-4 pt-4 border-t border-dashed border-gray-200">
-              <Link href="/staff/login" className="text-xs font-medium text-gray-500 hover:text-primary-600 inline-flex items-center gap-1">
+              <Link href="/admin/login" className="text-xs font-semibold text-primary-700 hover:text-primary-800 inline-flex items-center gap-1">
                 <ShieldCheck size={14} />
-                {t('የሰራተኞች መግቢያ (Staff Portal)', 'Staff & Officer Login')}
+                {t('የአስተዳደር / ሠራተኞች መግቢያ', 'Admin / Staff Login')}
               </Link>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 text-center">
-          <p className="text-xs text-blue-200/80">
-            Demo Credentials: <span className="font-mono text-white">citizen@test.et</span> / <span className="font-mono text-white">Citizen@Test2024!</span>
-          </p>
-        </div>
       </div>
     </div>
   );

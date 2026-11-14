@@ -98,6 +98,12 @@ export function Header() {
               >
                 {t('ያመልክቱ', 'Apply Online')}
               </Link>
+              <Link
+                href="/admin/login"
+                className="px-3 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50 rounded-md transition-colors"
+              >
+                {t('የአስተዳደር መግቢያ', 'Admin Login')}
+              </Link>
             </div>
 
             {/* Mobile menu button */}
@@ -131,6 +137,13 @@ export function Header() {
                 className="block px-3 py-2 mt-2 bg-secondary-500 text-white font-semibold rounded-md text-center"
               >
                 {t('ያመልክቱ', 'Apply Online')}
+              </Link>
+              <Link
+                href="/admin/login"
+                onClick={() => setMobileOpen(false)}
+                className="block px-3 py-2 text-base font-semibold text-primary-700 hover:bg-primary-50 rounded-md"
+              >
+                {t('የአስተዳደር መግቢያ', 'Admin Login')}
               </Link>
             </div>
           </div>
