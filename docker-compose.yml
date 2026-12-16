@@ -1,20 +1,18 @@
-version: '3.9'
-
 services:
   postgres:
     image: postgres:16-alpine
     container_name: mesob_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: mesob
-      POSTGRES_PASSWORD: mesob_secret_2024
-      POSTGRES_DB: mesob_db
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-mesob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-mesob_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend_internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mesob"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-mesob} -d $${POSTGRES_DB:-mesob_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -23,66 +21,105 @@ services:
     image: redis:7-alpine
     container_name: mesob_redis
     restart: unless-stopped
-    command: redis-server --requirepass redis_secret_2024
-    ports:
-      - "6379:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_data:/data
+    networks:
+      - backend_internal
     healthcheck:
-      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "redis_secret_2024", "ping"]
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   api:
     build:
-      context: ./apps/api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/api/Dockerfile
     container_name: mesob_api
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://mesob:mesob_secret_2024@postgres:5432/mesob_db
-      REDIS_URL: redis://:redis_secret_2024@redis:6379
-      JWT_SECRET: jwt_super_secret_key_change_in_production
-      JWT_REFRESH_SECRET: jwt_refresh_secret_key_change_in_production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mesob}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-mesob_db}?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set}
+      APP_URL: ${APP_URL:?APP_URL must be set}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16,127.0.0.1,::1}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOW_OFFLINE_DB_MOCK: "false"
       PORT: 4000
       NODE_ENV: production
-    ports:
-      - "4000:4000"
+      API_PREFIX: api/v1
+    networks:
+      - backend_internal
+      - frontend_net
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   web:
     build:
-      context: ./apps/web
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID: ${NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID:-}
     container_name: mesob_web
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:4000
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
-    ports:
-      - "3000:3000"
+      NODE_ENV: production
+      NEXT_PUBLIC_APP_URL: ${APP_URL:?APP_URL must be set}
+      NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID: ${NEXT_PUBLIC_YOUTUBE_PLAYLIST_ID:-}
+    networks:
+      - frontend_net
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
   nginx:
     image: nginx:alpine
     container_name: mesob_nginx
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/nginx/entrypoint.sh"]
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/entrypoint.sh:/etc/nginx/entrypoint.sh:ro
+      - nginx_ssl:/etc/nginx/ssl
+    networks:
+      - frontend_net
     depends_on:
-      - web
-      - api
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+networks:
+  backend_internal:
+    driver: bridge
+    internal: true
+  frontend_net:
+    driver: bridge
 
 volumes:
   postgres_data:
   redis_data:
+  nginx_ssl:

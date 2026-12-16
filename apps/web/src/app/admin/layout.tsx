@@ -8,7 +8,11 @@ import {
   Building2,
   ClipboardList,
   MessageSquare,
-  Users,
+  FileText,
+  BarChart3,
+  Shield,
+  History,
+  CheckSquare,
   LogOut,
   Globe,
   Ticket,
@@ -26,28 +30,116 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  useEffect(() => {
-    if (!loading && (!user || (!isRole('super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'auditor') && !user.roles?.includes('super_admin')))) {
-      // Allow access for development/demo, redirect if totally logged out
-      if (!user) router.push('/staff/login');
-    }
-  }, [user, loading, router, isRole]);
+  const navLinks = [
+    {
+      href: '/admin/dashboard',
+      labelAm: 'የዳሽቦርድ አጠቃላይ እይታ',
+      labelEn: 'Dashboard Overview',
+      icon: LayoutDashboard,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'auditor'],
+    },
+    {
+      href: '/admin/applications',
+      labelAm: 'ማመልከቻዎች ግምገማ',
+      labelEn: 'Applications Review',
+      icon: CheckSquare,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer'],
+    },
+    {
+      href: '/admin/institutions',
+      labelAm: 'ተቋማት',
+      labelEn: 'Institutions',
+      icon: Building2,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin'],
+    },
+    {
+      href: '/admin/services',
+      labelAm: 'የአገልግሎት ካታሎግ',
+      labelEn: 'Services Catalogue',
+      icon: ClipboardList,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin'],
+    },
+    {
+      href: '/admin/complaints',
+      labelAm: 'ቅሬታዎችና ጉዳዮች',
+      labelEn: 'Complaints & Issues',
+      icon: MessageSquare,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin'],
+    },
+    {
+      href: '/admin/cms',
+      labelAm: 'ይዘት እና ዜና (CMS)',
+      labelEn: 'CMS & News',
+      icon: FileText,
+      roles: ['super_admin', 'mesob_admin', 'content_editor'],
+    },
+    {
+      href: '/admin/reports',
+      labelAm: 'ሪፖርቶች እና ትንተና',
+      labelEn: 'Reports & Analytics',
+      icon: BarChart3,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'auditor'],
+    },
+    {
+      href: '/admin/audit',
+      labelAm: 'የኦዲት መዝገብ',
+      labelEn: 'Audit Logs',
+      icon: History,
+      roles: ['super_admin', 'mesob_admin', 'auditor'],
+    },
+    {
+      href: '/admin/security',
+      labelAm: 'የመለያ ደህንነት (MFA)',
+      labelEn: 'Account Security',
+      icon: Shield,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer', 'content_editor', 'auditor'],
+    },
+    {
+      href: '/reception',
+      labelAm: 'መቀበያና ወረፋ ዴስክ',
+      labelEn: 'Reception & Queue Desk',
+      icon: Ticket,
+      roles: ['super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer'],
+    },
+  ];
 
-  if (loading || !user) {
+  const allowedLinks = navLinks.filter((item) => isRole(...item.roles));
+  const defaultRoute = isRole('super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'auditor')
+    ? '/admin/dashboard'
+    : isRole('service_officer')
+      ? '/admin/applications'
+      : isRole('content_editor')
+        ? '/admin/cms'
+        : '/staff/login';
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      router.replace('/staff/login');
+      return;
+    }
+    if (!isRole('super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer', 'content_editor', 'auditor')) {
+      if (isRole('queue_officer')) {
+        router.replace('/reception');
+      } else {
+        router.replace('/citizen/dashboard');
+      }
+      return;
+    }
+
+    const matchedRule = navLinks.find((item) => item.href !== '/reception' && pathname.startsWith(item.href));
+    if (matchedRule && !isRole(...matchedRule.roles)) {
+      router.replace(defaultRoute);
+    }
+  }, [user, loading, pathname, router, isRole, defaultRoute]);
+
+  if (loading || !user || !isRole('super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer', 'content_editor', 'auditor')) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-100">
         <div className="w-8 h-8 border-3 border-primary-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
-
-  const navLinks = [
-    { href: '/admin/dashboard', labelAm: 'የዳሽቦርድ አጠቃላይ እይታ', labelEn: 'Dashboard Overview', icon: LayoutDashboard },
-    { href: '/admin/institutions', labelAm: 'ተቋማት', labelEn: 'Institutions', icon: Building2 },
-    { href: '/admin/services', labelAm: 'የአገልግሎት ካታሎግ', labelEn: 'Services Catalogue', icon: ClipboardList },
-    { href: '/admin/complaints', labelAm: 'ቅሬታዎችና ጉዳዮች', labelEn: 'Complaints & Issues', icon: MessageSquare },
-    { href: '/reception', labelAm: 'መቀበያና ወረፋ ዴስክ', labelEn: 'Reception & Queue Desk', icon: Ticket },
-  ];
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col md:flex-row">
@@ -89,8 +181,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navLinks.map((item) => {
-            const active = pathname === item.href;
+          {allowedLinks.map((item) => {
+            const active = pathname === item.href || (item.href !== '/reception' && pathname.startsWith(`${item.href}/`));
             const Icon = item.icon;
             return (
               <Link
@@ -134,6 +226,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               href="/reception/display"
               target="_blank"
+              rel="noopener noreferrer"
               className="text-xs font-semibold text-primary-600 hover:underline"
             >
               {t('የአዳራሽ ማሳያን ክፈት', 'Open Hall Display')} ↗

@@ -5,7 +5,8 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "security-tests"
   ],
   "scripts": {
     "dev": "node node_modules/concurrently/dist/bin/concurrently.js \"npm run dev:api\" \"npm run dev:web\"",

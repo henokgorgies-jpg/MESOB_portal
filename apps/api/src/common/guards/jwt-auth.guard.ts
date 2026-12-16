@@ -1,7 +1,8 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Injectable, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { IS_PUBLIC_KEY } from '../decorators/auth.decorator';
 import { AuthGuard } from '@nestjs/passport';
+import { isObservable, lastValueFrom } from 'rxjs';
+import { IS_PUBLIC_KEY } from '../decorators/auth.decorator';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -9,12 +10,28 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     super();
   }
 
-  canActivate(context: ExecutionContext): any {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-    return super.canActivate(context);
+
+    if (isPublic) {
+      const request = context.switchToHttp().getRequest();
+      try {
+        const res = super.canActivate(context);
+        const activated = isObservable(res) ? await lastValueFrom(res) : await res;
+        return Boolean(activated);
+      } catch {
+        if (request) {
+          request.user = undefined;
+        }
+        return true;
+      }
+    }
+
+    const res = super.canActivate(context);
+    const activated = isObservable(res) ? await lastValueFrom(res) : await res;
+    return Boolean(activated);
   }
 }

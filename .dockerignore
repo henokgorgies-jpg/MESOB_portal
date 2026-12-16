@@ -1,0 +1,32 @@
+# Secrets & local environment files (never bake into image layers)
+.env
+.env.*
+!.env.example
+
+# Version control & editor artifacts
+.git
+.gitignore
+.vscode
+.idea
+
+# Local dependencies & build outputs
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+security-tests/node_modules
+apps/*/.next
+apps/*/dist
+*.tsbuildinfo
+
+# Local database state & logs
+.sec-pgdata
+*.log
+npm-debug.log*
+
+# Security assessment & documentation artifacts
+security-tests
+SECURITY_*.md
+docs
+supabase
+nginx/ssl/*.pem
+nginx/ssl/*.key

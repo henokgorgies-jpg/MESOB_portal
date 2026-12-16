@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@300;400;500;600;700&display=swap');
+@import '@fontsource/noto-sans-ethiopic/300.css';
+@import '@fontsource/noto-sans-ethiopic/400.css';
+@import '@fontsource/noto-sans-ethiopic/500.css';
+@import '@fontsource/noto-sans-ethiopic/600.css';
+@import '@fontsource/noto-sans-ethiopic/700.css';
 
 @tailwind base;
 @tailwind components;
@@ -53,6 +57,10 @@
 }
 
 /* Government portal utility classes */
+.hero-banner-bg {
+  background-image: url('/images/mesob-center-banner.jpg');
+}
+
 .hero-gradient {
   background: linear-gradient(135deg, #1B4B8A 0%, #0C2141 50%, #071428 100%);
 }

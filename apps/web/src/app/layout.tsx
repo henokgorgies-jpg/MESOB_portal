@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { Providers } from '@/components/providers';
 import { ClientToaster } from '@/components/client-toaster';
@@ -19,11 +20,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  void nonce;
+
   return (
     <html lang="am" suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>

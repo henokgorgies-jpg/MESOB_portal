@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -12,13 +12,24 @@ interface User {
   lastName: string;
   roles: string[];
   institutionIds?: string[];
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  mfaEnabled?: boolean;
+}
+
+export interface LoginResult {
+  mfaRequired: boolean;
+  mfaChallengeToken?: string;
+  user: User;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (identifier: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<LoginResult>;
+  verifyMfaLogin: (challengeToken: string, code: string) => Promise<User>;
   register: (data: any) => Promise<void>;
+  refreshUser: () => Promise<void>;
   logout: () => void;
   isRole: (...roles: string[]) => boolean;
 }
@@ -30,56 +41,103 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem('mesob_user');
-    const token = localStorage.getItem('mesob_token');
-    if (stored && token) {
+    let active = true;
+
+    async function hydrateSession() {
       try {
-        setUser(JSON.parse(stored));
+        const res = await api.get('/auth/me');
+        if (active) {
+          const meUser = res.data?.data?.user ?? res.data?.user ?? null;
+          setUser(meUser);
+        }
       } catch {
-        // corrupted storage – clear it
-        localStorage.removeItem('mesob_user');
-        localStorage.removeItem('mesob_token');
+        if (active) {
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     }
-    setLoading(false);
+
+    hydrateSession();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const login = async (identifier: string, password: string) => {
-    const res = await api.post('/auth/login', { identifier, password });
-    const { user, accessToken, refreshToken } = res.data.data;
-    localStorage.setItem('mesob_token', accessToken);
-    localStorage.setItem('mesob_refresh', refreshToken);
-    localStorage.setItem('mesob_user', JSON.stringify(user));
-    setUser(user);
-    toast.success(`Welcome back, ${user.firstName}!`);
+  const login = async (identifier: string, password: string): Promise<LoginResult> => {
+    const res = await api.post(
+      '/auth/login',
+      { identifier, password },
+      { headers: { 'X-Auth-Transport': 'cookie' } },
+    );
+    const payload = res.data?.data ?? res.data;
+    if (payload?.mfaRequired && payload?.mfaChallengeToken) {
+      return {
+        mfaRequired: true,
+        mfaChallengeToken: payload.mfaChallengeToken,
+        user: payload.user,
+      };
+    }
+
+    const loggedInUser = payload?.user;
+    setUser(loggedInUser);
+    toast.success(`Welcome back, ${loggedInUser.firstName}!`);
+    return { mfaRequired: false, user: loggedInUser };
   };
 
+  const verifyMfaLogin = async (challengeToken: string, code: string): Promise<User> => {
+    const res = await api.post(
+      '/auth/mfa/verify',
+      { challengeToken, code },
+      { headers: { 'X-Auth-Transport': 'cookie' } },
+    );
+    const payload = res.data?.data ?? res.data;
+    const loggedInUser = payload?.user;
+    setUser(loggedInUser);
+    toast.success(`Welcome back, ${loggedInUser.firstName}!`);
+    return loggedInUser;
+  };
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/me');
+      const meUser = res.data?.data?.user ?? res.data?.user ?? null;
+      setUser(meUser);
+    } catch {
+      setUser(null);
+    }
+  }, []);
+
   const register = async (data: any) => {
-    const res = await api.post('/auth/register', data);
-    const { user, accessToken, refreshToken } = res.data.data;
-    localStorage.setItem('mesob_token', accessToken);
-    localStorage.setItem('mesob_refresh', refreshToken);
-    localStorage.setItem('mesob_user', JSON.stringify(user));
-    setUser(user);
+    const res = await api.post('/auth/register', data, {
+      headers: { 'X-Auth-Transport': 'cookie' },
+    });
+    const registeredUser = res.data?.data?.user ?? res.data?.user;
+    setUser(registeredUser);
     toast.success('Account created successfully!');
   };
 
   const logout = () => {
-    const refreshToken = localStorage.getItem('mesob_refresh');
-    if (refreshToken) api.post('/auth/logout', { refreshToken }).catch(() => {});
-    localStorage.removeItem('mesob_token');
-    localStorage.removeItem('mesob_refresh');
-    localStorage.removeItem('mesob_user');
+    api.post('/auth/logout', {}).catch(() => {});
     setUser(null);
     toast.info('You have been logged out.');
   };
 
-  const isRole = (...roles: string[]) => {
-    return roles.some((r) => user?.roles?.includes(r));
-  };
+  const isRole = useCallback(
+    (...roles: string[]) => {
+      return roles.some((r) => user?.roles?.includes(r));
+    },
+    [user],
+  );
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, isRole }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, verifyMfaLogin, register, refreshUser, logout, isRole }}
+    >
       {children}
     </AuthContext.Provider>
   );

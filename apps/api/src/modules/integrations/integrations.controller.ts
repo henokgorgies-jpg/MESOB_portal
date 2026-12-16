@@ -1,31 +1,31 @@
-import { Controller, Post, Body, Get } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { IntegrationsService } from './integrations.service';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/auth.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { AuthenticatedUserContext } from '../shared/utils/tenant-scope.util';
+import { VerifyFaydaDto } from './dto/integrations.dto';
+import { IntegrationsService } from './integrations.service';
 
 @ApiTags('Integrations')
 @ApiBearerAuth()
 @Controller('integrations')
 export class IntegrationsController {
-  constructor(private service: IntegrationsService) {}
+  constructor(private readonly service: IntegrationsService) {}
 
   @Get('status')
   @Roles('super_admin', 'mesob_admin')
   @ApiOperation({ summary: 'Check status of external integration adapters' })
   getStatus() {
-    return {
-      nationalMesob: { connected: false, mode: 'OFFLINE_READY' },
-      faydaNationalId: { connected: false, mode: 'ADAPTER_CONFIGURED' },
-      telebirr: { connected: false, mode: 'ADAPTER_CONFIGURED' },
-      cbe: { connected: false, mode: 'ADAPTER_CONFIGURED' },
-      smsGateway: { connected: false, mode: 'OFFLINE_SIMULATION' },
-    };
+    return this.service.getAdapterStatus();
   }
 
   @Post('verify-fayda')
   @Roles('super_admin', 'service_officer', 'reception_officer')
   @ApiOperation({ summary: 'Verify citizen national ID via Fayda adapter' })
-  verifyFayda(@Body() body: { nationalId: string; consentToken: string }) {
-    return this.service.verifyId(body.nationalId, body.consentToken);
+  verifyFayda(
+    @Body() body: VerifyFaydaDto,
+    @CurrentUser() user: AuthenticatedUserContext,
+  ) {
+    return this.service.verifyId(body.nationalId, body.consentToken, user?.id);
   }
 }

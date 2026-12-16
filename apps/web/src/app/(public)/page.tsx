@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import useSWR from 'swr';
 import {
   Search, ArrowRight, Users, Building2, ClipboardList,
@@ -24,16 +25,32 @@ const categoryIcons: Record<string, any> = {
   'heart-handshake': HandHeart,
 };
 
+const categoryStyles: Record<string, string> = {
+  briefcase: 'bg-blue-50 text-blue-700',
+  home: 'bg-emerald-50 text-emerald-700',
+  users: 'bg-violet-50 text-violet-700',
+  banknote: 'bg-amber-50 text-amber-700',
+  'graduation-cap': 'bg-cyan-50 text-cyan-700',
+  'heart-pulse': 'bg-red-50 text-red-700',
+  scale: 'bg-indigo-50 text-indigo-700',
+  'heart-handshake': 'bg-pink-50 text-pink-700',
+  landmark: 'bg-teal-50 text-teal-700',
+  building: 'bg-amber-50 text-amber-800',
+  'id-card': 'bg-sky-50 text-sky-700',
+  'briefcase-business': 'bg-lime-50 text-lime-700',
+  plug: 'bg-orange-50 text-orange-700',
+};
+
 function HeroSection() {
   const { t } = useLanguage();
+  const router = useRouter();
   const [search, setSearch] = useState('');
 
   return (
     <section className="relative isolate overflow-hidden bg-gray-950 text-white">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('/images/mesob-center-banner.jpg')" }}
+        className="absolute inset-0 bg-cover bg-center hero-banner-bg"
       />
       <div aria-hidden="true" className="absolute inset-0 bg-black/55" />
 
@@ -75,7 +92,7 @@ function HeroSection() {
                   className="flex-1 text-gray-800 placeholder-gray-400 outline-none text-base bg-transparent"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && search)
-                      window.location.href = `/services?search=${encodeURIComponent(search)}`;
+                      router.push(`/services?search=${encodeURIComponent(search)}`);
                   }}
                 />
               </div>
@@ -188,10 +205,10 @@ function StatsSection() {
   const { t } = useLanguage();
 
   const items = [
-    { value: stats?.institutions || '15+', labelAm: 'ተቋማት', labelEn: 'Institutions', icon: Building2 },
-    { value: stats?.services || '50+', labelAm: 'አገልግሎቶች', labelEn: 'Services', icon: ClipboardList },
-    { value: stats?.todayTickets || '0', labelAm: 'የዛሬ ጎብኚዎች', labelEn: "Today's Visitors", icon: Users },
-    { value: stats?.totalCompleted || '10K+', labelAm: 'የተጠናቀቁ አገልግሎቶች', labelEn: 'Services Completed', icon: CheckCircle2 },
+    { value: stats ? String(stats.institutions ?? 0) : '—', labelAm: 'ተቋማት', labelEn: 'Institutions', icon: Building2 },
+    { value: stats ? String(stats.services ?? 0) : '—', labelAm: 'አገልግሎቶች', labelEn: 'Services', icon: ClipboardList },
+    { value: stats ? String(stats.todayTickets ?? 0) : '—', labelAm: 'የዛሬ ጎብኚዎች', labelEn: "Today's Visitors", icon: Users },
+    { value: stats ? String(stats.totalCompleted ?? 0) : '—', labelAm: 'የተጠናቀቁ አገልግሎቶች', labelEn: 'Services Completed', icon: CheckCircle2 },
   ];
 
   return (
@@ -236,8 +253,7 @@ function ServiceCategoriesSection() {
                 className="group bg-white rounded-xl p-5 text-center card-hover border border-gray-100 shadow-sm"
               >
                 <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors"
-                  style={{ backgroundColor: `${cat.colorHex}15`, color: cat.colorHex }}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors ${categoryStyles[cat.iconName] || 'bg-primary-50 text-primary-700'}`}
                 >
                   <Icon size={24} />
                 </div>

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { Calendar, ArrowLeft, Share2, Eye, Tag, MessageSquare } from 'lucide-react';
 import { api, fetcher } from '@/lib/api';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { useLanguage } from '@/contexts/language-context';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -111,7 +112,7 @@ export default function NewsDetailPage() {
             <div
               className="prose prose-blue max-w-none text-gray-700 leading-relaxed space-y-4 pt-4"
               dangerouslySetInnerHTML={{
-                __html: t(item.contentAm || item.contentEn || '', item.contentEn || item.contentAm || ''),
+                __html: sanitizeHtml(t(item.contentAm || item.contentEn || '', item.contentEn || item.contentAm || '')),
               }}
             />
 

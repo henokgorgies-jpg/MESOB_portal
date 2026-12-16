@@ -9,8 +9,15 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     try {
       await this.$connect();
       this.logger.log('Connected to PostgreSQL database successfully.');
-    } catch (error: any) {
-      this.logger.warn(`Could not connect to PostgreSQL database: ${error.message}. Running in offline database mode.`);
+    } catch (error: unknown) {
+      const allowMock =
+        process.env.ALLOW_OFFLINE_DB_MOCK === 'true' && process.env.NODE_ENV !== 'production';
+      if (allowMock) {
+        const msg = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.warn(`Database connection skipped under non-production mock flag: ${msg}`);
+        return;
+      }
+      throw error;
     }
   }
 

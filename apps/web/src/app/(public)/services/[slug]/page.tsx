@@ -8,6 +8,7 @@ import {
   Wifi, WifiOff, Calendar, ArrowLeft, ExternalLink
 } from 'lucide-react';
 import { fetcher } from '@/lib/api';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { useLanguage } from '@/contexts/language-context';
 import { formatCurrency } from '@/lib/utils';
 
@@ -89,7 +90,7 @@ export default function ServiceDetailPage() {
                 <h2 className="font-bold text-gray-900 mb-3">{t('ስለ አገልግሎቱ', 'About This Service')}</h2>
                 <div
                   className="text-gray-600 leading-relaxed prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: t(svc.descriptionAm || '', svc.descriptionEn || '') }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(t(svc.descriptionAm || '', svc.descriptionEn || '')) }}
                 />
               </div>
             )}

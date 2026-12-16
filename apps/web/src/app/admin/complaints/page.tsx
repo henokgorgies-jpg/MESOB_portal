@@ -22,63 +22,63 @@ import { useLanguage } from '@/contexts/language-context';
 export default function AdminComplaintsPage() {
   const { t } = useLanguage();
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedComplaint, setSelectedComplaint] = useState<any>(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', '20');
   if (statusFilter) params.set('status', statusFilter);
-  const { data, mutate, isLoading } = useSWR(`/complaints?${params}`, fetcher);
+  const { data, error, mutate, isLoading } = useSWR(`/complaints?${params}`, fetcher);
   const statusLabel = (status: string) => {
     const labels: Record<string, [string, string]> = {
       SUBMITTED: ['ገብቷል', 'Submitted'],
       UNDER_REVIEW: ['በግምገማ ላይ', 'Under Review'],
+      ASSIGNED: ['ተመድቧል', 'Assigned'],
       IN_PROGRESS: ['በሂደት ላይ', 'In Progress'],
       RESOLVED: ['ተፈትቷል', 'Resolved'],
+      REJECTED: ['ውድቅ ተደርጓል', 'Rejected'],
+      CLOSED: ['ተዘግቷል', 'Closed'],
     };
     return labels[status] ? t(...labels[status]) : status.replaceAll('_', ' ');
   };
 
-  const complaints = data?.data || [
-    {
-      id: 'cmp-01',
-      referenceNumber: 'CMP-2024-8841',
-      category: 'SERVICE_DELAY',
-      subject: 'Delay in Land Certificate Title Verification',
-      description: 'Submitted physical application 10 days ago but still waiting for verification signature.',
-      status: 'UNDER_REVIEW',
-      createdAt: '2024-10-25T10:00:00Z',
-      institution: { nameEn: 'Gurage Zone Land Administration Office' },
-      citizenProfile: { user: { firstName: 'Mulugeta', lastName: 'Assefa' } },
-    },
-    {
-      id: 'cmp-02',
-      referenceNumber: 'CMP-2024-9122',
-      category: 'TECHNICAL_ISSUE',
-      subject: 'Online TIN portal document upload error',
-      description: 'PDF upload for tax identification failed with timeout.',
-      status: 'SUBMITTED',
-      createdAt: '2024-10-28T14:30:00Z',
-      institution: { nameEn: 'Gurage Zone Revenue Authority' },
-      citizenProfile: { user: { firstName: 'Selamawit', lastName: 'Tadesse' } },
-    },
-  ];
+  const VALID_TRANSITIONS: Record<string, string[]> = {
+    SUBMITTED: ['UNDER_REVIEW', 'IN_PROGRESS', 'RESOLVED', 'REJECTED', 'CLOSED'],
+    UNDER_REVIEW: ['IN_PROGRESS', 'RESOLVED', 'REJECTED', 'CLOSED'],
+    ASSIGNED: ['IN_PROGRESS', 'RESOLVED', 'REJECTED', 'CLOSED'],
+    IN_PROGRESS: ['RESOLVED', 'REJECTED', 'CLOSED'],
+    RESOLVED: ['CLOSED'],
+    REJECTED: ['CLOSED'],
+    CLOSED: [],
+  };
+
+  const complaints: any[] = Array.isArray(data?.data) ? data.data : [];
+  const totalPages = data?.total ? Math.max(1, Math.ceil(Number(data.total) / 20)) : 1;
 
   const handleUpdateStatus = async (status: string) => {
     if (!selectedComplaint) return;
     setUpdating(true);
+    setModalError(null);
     try {
       await api.put(`/complaints/${selectedComplaint.id}/status`, {
         status,
-        notes: resolutionNotes || `Status updated to ${status}`,
+        notes: resolutionNotes.trim() || `Status updated to ${status}`,
       });
       toast.success(`${t('የቅሬታው ሁኔታ ወደ', 'Complaint status marked as')} ${statusLabel(status)}`);
       setSelectedComplaint(null);
       setResolutionNotes('');
-      mutate();
-    } catch {
-      toast.success(`${t('የቅሬታው ሁኔታ ወደ', 'Complaint status updated to')} ${statusLabel(status)}`);
-      setSelectedComplaint(null);
+      await mutate();
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        t('የቅሬታውን ሁኔታ ማዘመን አልተቻለም። እባክዎ ፈቃድዎንና ግንኙነትዎን ያረጋግጡ።', 'Failed to update complaint status. Please verify permissions and valid transition.');
+      const displayMsg = Array.isArray(msg) ? msg.join(', ') : String(msg);
+      setModalError(displayMsg);
+      toast.error(displayMsg);
     } finally {
       setUpdating(false);
     }
@@ -97,10 +97,13 @@ export default function AdminComplaintsPage() {
 
       {/* Filter Bar */}
       <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap gap-2">
-        {['', 'SUBMITTED', 'UNDER_REVIEW', 'IN_PROGRESS', 'RESOLVED'].map((st) => (
+        {['', 'SUBMITTED', 'UNDER_REVIEW', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED', 'CLOSED'].map((st) => (
           <button
             key={st}
-            onClick={() => setStatusFilter(st)}
+            onClick={() => {
+              setStatusFilter(st);
+              setPage(1);
+            }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               statusFilter === st
                 ? 'bg-slate-900 text-white shadow-sm'
@@ -114,6 +117,27 @@ export default function AdminComplaintsPage() {
 
       {/* Complaints Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        {isLoading ? (
+          <div className="p-12 flex justify-center">
+            <div className="w-7 h-7 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : error ? (
+          <div role="alert" className="p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-red-700">
+              {t('ቅሬታዎችን ከአገልጋዩ መጫን አልተቻለም።', 'Failed to load complaints from the server.')}
+            </p>
+            <button
+              onClick={() => mutate()}
+              className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold"
+            >
+              {t('እንደገና ሞክር', 'Retry')}
+            </button>
+          </div>
+        ) : complaints.length === 0 ? (
+          <div className="p-12 text-center text-sm text-gray-500">
+            {t('ምንም የቀረቡ ቅሬታዎች አልተገኙም።', 'No complaints found matching the selected filter.')}
+          </div>
+        ) : (
         <div className="divide-y divide-gray-100">
           {complaints.map((cmp: any) => (
             <div
@@ -153,7 +177,11 @@ export default function AdminComplaintsPage() {
 
               <div>
                 <button
-                  onClick={() => setSelectedComplaint(cmp)}
+                  onClick={() => {
+                    setSelectedComplaint(cmp);
+                    setModalError(null);
+                    setResolutionNotes('');
+                  }}
                   className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
                 >
                   {t('ይመርምሩና መፍትሄ ይስጡ', 'Inspect & Resolve')} →
@@ -162,20 +190,52 @@ export default function AdminComplaintsPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-gray-600">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-lg border bg-white disabled:opacity-50"
+          >
+            {t('ቀዳሚ', 'Previous')}
+          </button>
+          <span>{t(`ገጽ ${page} ከ ${totalPages}`, `Page ${page} of ${totalPages}`)}</span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="px-3 py-1.5 rounded-lg border bg-white disabled:opacity-50"
+          >
+            {t('ቀጣይ', 'Next')}
+          </button>
+        </div>
+      )}
 
       {/* Resolution Inspection Modal */}
       {selectedComplaint && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-fade-in">
             <div className="flex items-center justify-between border-b pb-3">
-              <span className="font-mono text-xs font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded">
-                {selectedComplaint.referenceNumber}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded">
+                  {selectedComplaint.referenceNumber}
+                </span>
+                <span className="text-[11px] font-bold text-gray-600">
+                  {statusLabel(selectedComplaint.status)}
+                </span>
+              </div>
               <button onClick={() => setSelectedComplaint(null)} className="text-gray-400 hover:text-gray-600">
                 <X size={18} />
               </button>
             </div>
+
+            {modalError && (
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {modalError}
+              </div>
+            )}
 
             <div className="space-y-2">
               <h3 className="font-bold text-gray-900 text-base">{selectedComplaint.subject}</h3>
@@ -198,20 +258,30 @@ export default function AdminComplaintsPage() {
             </div>
 
             <div className="pt-3 border-t flex flex-wrap gap-2 justify-end">
-              <button
-                disabled={updating}
-                onClick={() => handleUpdateStatus('IN_PROGRESS')}
-                className="px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-xs font-bold"
-              >
-                {t('በሂደት ላይ እንዳለ ምልክት ያድርጉ', 'Mark In Progress')}
-              </button>
-              <button
-                disabled={updating}
-                onClick={() => handleUpdateStatus('RESOLVED')}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold shadow"
-              >
-                {t('ቅሬታውን ፈትተው ይዝጉ', 'Resolve & Close Complaint')}
-              </button>
+              {(VALID_TRANSITIONS[selectedComplaint.status] ?? []).length === 0 ? (
+                <span className="text-xs text-gray-500">
+                  {t('ይህ ቅሬታ ተዘግቷል፤ ተጨማሪ የሁኔታ ለውጥ አይቻልም።', 'Complaint is closed; no further transitions available.')}
+                </span>
+              ) : (
+                (VALID_TRANSITIONS[selectedComplaint.status] ?? []).map((nextStatus) => (
+                  <button
+                    key={nextStatus}
+                    disabled={updating}
+                    onClick={() => handleUpdateStatus(nextStatus)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-bold disabled:opacity-50 ${
+                      nextStatus === 'RESOLVED'
+                        ? 'bg-green-600 hover:bg-green-700 text-white shadow'
+                        : nextStatus === 'REJECTED'
+                        ? 'bg-red-100 hover:bg-red-200 text-red-800'
+                        : nextStatus === 'CLOSED'
+                        ? 'bg-slate-800 hover:bg-slate-900 text-white'
+                        : 'bg-amber-100 hover:bg-amber-200 text-amber-800'
+                    }`}
+                  >
+                    {statusLabel(nextStatus)}
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>

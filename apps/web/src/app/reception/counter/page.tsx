@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import {
@@ -21,21 +21,53 @@ import { toast } from 'sonner';
 
 export default function CounterOfficerPage() {
   const { lang, setLang, t } = useLanguage();
-  const [counterNumber, setCounterNumber] = useState('Counter 02');
+  const [selectedCounterId, setSelectedCounterId] = useState('');
   const [currentTicket, setCurrentTicket] = useState<any>(null);
   const [servingState, setServingState] = useState<'IDLE' | 'CALLED' | 'IN_SERVICE'>('IDLE');
   const [loading, setLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data: waitingQueue, mutate: refreshQueue } = useSWR('/queue/waiting', fetcher, {
+  const {
+    data: countersData,
+    error: countersError,
+    isLoading: countersLoading,
+    mutate: refreshCounters,
+  } = useSWR('/queue/counters', fetcher);
+  const counters: any[] = Array.isArray(countersData) ? countersData : [];
+  const selectedCounter = counters.find((c) => c.id === selectedCounterId) ?? null;
+
+  useEffect(() => {
+    if (!selectedCounterId && counters.length > 0) {
+      setSelectedCounterId(counters[0].id);
+    } else if (selectedCounterId && counters.length > 0 && !counters.some((c) => c.id === selectedCounterId)) {
+      setSelectedCounterId(counters[0].id);
+    }
+  }, [counters, selectedCounterId]);
+
+  const waitingEndpoint = selectedCounter?.institutionId
+    ? `/queue/waiting?institutionId=${encodeURIComponent(selectedCounter.institutionId)}`
+    : null;
+  const {
+    data: waitingQueue,
+    error: waitingError,
+    mutate: refreshQueue,
+  } = useSWR(waitingEndpoint, fetcher, {
     refreshInterval: 5000,
   });
 
-  const waiting = waitingQueue || [];
+  const waiting = Array.isArray(waitingQueue) ? waitingQueue : [];
 
   const handleCallNext = async () => {
+    if (!selectedCounterId) {
+      const msg = t('እባክዎ መጀመሪያ ንቁ መስኮት ይምረጡ።', 'Please select an active service counter first.');
+      setActionError(msg);
+      toast.error(msg);
+      return;
+    }
     setLoading(true);
+    setActionError(null);
     try {
-      const res = await api.post(`/queue/call-next/${counterNumber}`);
+      const res = await api.post(`/queue/call-next/${encodeURIComponent(selectedCounterId)}`);
       const ticket = res.data.data;
       if (ticket) {
         setCurrentTicket(ticket);
@@ -45,16 +77,12 @@ export default function CounterOfficerPage() {
       } else {
         toast.info(t('በወረፋ ውስጥ የሚጠብቅ ቲኬት የለም።', 'No waiting tickets in queue.'));
       }
-    } catch {
-      // Mock call next if offline
-      if (waiting.length > 0) {
-        const next = waiting[0];
-        setCurrentTicket(next);
-        setServingState('CALLED');
-        toast.success(`${t('በመጥራት ላይ፡', 'Calling')} ${next.ticketNumber}`);
-      } else {
-        toast.info(t('የሚጠብቅ ቲኬት የለም።', 'No tickets waiting.'));
-      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        t('ቀጣይ ቲኬት መጥራት አልተቻለም። እባክዎ ፈቃድዎንና ግንኙነትዎን ያረጋግጡ።', 'Failed to call next ticket. Please verify your session and permissions.');
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -63,12 +91,17 @@ export default function CounterOfficerPage() {
   const handleStartService = async () => {
     if (!currentTicket) return;
     setLoading(true);
+    setActionError(null);
     try {
       await api.put(`/queue/${currentTicket.id}/start`);
       setServingState('IN_SERVICE');
       toast.success(t('አገልግሎቱ ተጀምሯል', 'Service started'));
-    } catch {
-      setServingState('IN_SERVICE');
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        t('አገልግሎቱን መጀመር አልተቻለም።', 'Failed to start service.');
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -77,15 +110,19 @@ export default function CounterOfficerPage() {
   const handleCompleteService = async () => {
     if (!currentTicket) return;
     setLoading(true);
+    setActionError(null);
     try {
       await api.put(`/queue/${currentTicket.id}/complete`);
       toast.success(`${t('ቲኬት ተጠናቋል፡', 'Completed Ticket:')} ${currentTicket.ticketNumber}`);
       setCurrentTicket(null);
       setServingState('IDLE');
       refreshQueue();
-    } catch {
-      setCurrentTicket(null);
-      setServingState('IDLE');
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        t('አገልግሎቱን ማጠናቀቅ አልተቻለም።', 'Failed to complete service.');
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -94,15 +131,19 @@ export default function CounterOfficerPage() {
   const handleNoShow = async () => {
     if (!currentTicket) return;
     setLoading(true);
+    setActionError(null);
     try {
       await api.put(`/queue/${currentTicket.id}/no-show`);
       toast.warning(`${t('አልመጣም ተብሎ ተመዝግቧል፡', 'Marked No-Show:')} ${currentTicket.ticketNumber}`);
       setCurrentTicket(null);
       setServingState('IDLE');
       refreshQueue();
-    } catch {
-      setCurrentTicket(null);
-      setServingState('IDLE');
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        t('ቲኬቱን አልመጣም ብሎ መመዝገብ አልተቻለም።', 'Failed to mark ticket as no-show.');
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -128,15 +169,27 @@ export default function CounterOfficerPage() {
             </button>
             <span className="text-xs font-semibold text-gray-600">{t('መስኮት ምረጥ:', 'Select Counter:')}</span>
             <select
-              value={counterNumber}
-              onChange={(e) => setCounterNumber(e.target.value)}
-              className="p-2 border border-gray-300 rounded-lg text-xs font-bold bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 outline-none"
+              value={selectedCounterId}
+              disabled={countersLoading || counters.length === 0 || servingState !== 'IDLE'}
+              onChange={(e) => {
+                setSelectedCounterId(e.target.value);
+                setActionError(null);
+              }}
+              className="p-2 border border-gray-300 rounded-lg text-xs font-bold bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 outline-none disabled:bg-gray-100"
             >
-              <option value="Counter 01">{t('መስኮት 01 (መሬትና ንብረት)', 'Counter 01 (Land & Property)')}</option>
-              <option value="Counter 02">{t('መስኮት 02 (ንግድና ንግድ ሥራ)', 'Counter 02 (Trade & Business)')}</option>
-              <option value="Counter 03">{t('መስኮት 03 (የሲቪል ሁኔታ)', 'Counter 03 (Civil Status)')}</option>
-              <option value="Counter 04">{t('መስኮት 04 (ግብርና ገቢ)', 'Counter 04 (Tax & Revenue)')}</option>
-              <option value="Counter 05">{t('መስኮት 05 (ፍትህና ሕግ)', 'Counter 05 (Justice & Legal)')}</option>
+              {counters.length === 0 ? (
+                <option value="">
+                  {countersLoading
+                    ? t('መስኮቶች በመጫን ላይ...', 'Loading counters...')
+                    : t('ምንም ንቁ መስኮት አልተገኘም', 'No active counters available')}
+                </option>
+              ) : (
+                counters.map((counter) => (
+                  <option key={counter.id} value={counter.id}>
+                    {t(counter.nameAm || counter.nameEn, counter.nameEn || counter.nameAm)}
+                  </option>
+                ))
+              )}
             </select>
             <Link
               href="/reception"
@@ -153,9 +206,15 @@ export default function CounterOfficerPage() {
             <div className="flex items-center justify-between border-b pb-4">
               <div>
                 <h2 className="text-base font-bold text-gray-800">
-                  {counterNumber} — {t('የአሁኑ አገልግሎት መስጫ', 'Current Session')}
+                  {selectedCounter
+                    ? t(selectedCounter.nameAm || selectedCounter.nameEn, selectedCounter.nameEn || selectedCounter.nameAm)
+                    : t('መስኮት አልተመረጠም', 'No Counter Selected')}{' '}
+                  — {t('የአሁኑ አገልግሎት መስጫ', 'Current Session')}
                 </h2>
                 <p className="text-xs text-gray-500">
+                  {selectedCounter?.institution
+                    ? `${t(selectedCounter.institution.nameAm, selectedCounter.institution.nameEn)} • `
+                    : ''}
                   {servingState === 'IDLE'
                     ? t('መስኮቱ ዝግጁ ነው፤ ቀጣይ ቲኬት ይጥሩ', 'Counter ready. Click Call Next to serve waiting citizen.')
                     : t('ዜጋውን በማስተናገድ ላይ ነዎት', 'Currently serving assigned visitor.')}
@@ -173,6 +232,21 @@ export default function CounterOfficerPage() {
                   {servingState === 'IDLE' ? t('ዝግጁ', 'READY') : servingState === 'CALLED' ? t('ተጠርቷል', 'CALLED') : t('በአገልግሎት ላይ', 'IN SERVICE')}
               </span>
             </div>
+
+            {countersError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 flex items-center justify-between gap-2">
+                <span>{t('የአገልግሎት መስኮቶችን መጫን አልተቻለም።', 'Failed to load service counters from server.')}</span>
+                <button onClick={() => refreshCounters()} className="underline font-bold">
+                  {t('እንደገና ሞክር', 'Retry')}
+                </button>
+              </div>
+            )}
+
+            {actionError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                {actionError}
+              </div>
+            )}
 
             {/* Currently Active Ticket Card */}
             {currentTicket ? (
@@ -228,8 +302,8 @@ export default function CounterOfficerPage() {
                 </p>
                 <button
                   onClick={handleCallNext}
-                  disabled={loading}
-                  className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95"
+                  disabled={loading || !selectedCounterId || countersLoading}
+                  className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-sm px-8 py-3.5 rounded-xl shadow-lg transition-transform active:scale-95"
                 >
                   <Volume2 size={18} />
                   <span>{t('ቀጣይ ቲኬት ጥራ (Call Next)', 'Call Next Ticket')}</span>
@@ -250,7 +324,14 @@ export default function CounterOfficerPage() {
                 </span>
               </div>
 
-              {waiting.length === 0 ? (
+              {waitingError ? (
+                <div className="py-6 text-center text-xs text-red-600 space-y-2">
+                  <p>{t('የወረፋ ዝርዝሩን መጫን አልተቻለም', 'Unable to load waiting queue')}</p>
+                  <button onClick={() => refreshQueue()} className="underline font-bold">
+                    {t('እንደገና ሞክር', 'Retry')}
+                  </button>
+                </div>
+              ) : waiting.length === 0 ? (
                 <div className="py-10 text-center text-xs text-gray-400">
                   {t('በመጠባበቅ ላይ ያለ ቲኬት የለም', 'Queue is empty')}
                 </div>

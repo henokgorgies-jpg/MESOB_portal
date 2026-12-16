@@ -8,8 +8,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ===================== ENUMS =====================
@@ -989,4 +990,19 @@ model SystemSetting {
   updatedAt DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+model ContactInquiry {
+  id              String   @id @default(cuid())
+  referenceNumber String   @unique
+  name            String
+  contact         String
+  subject         String
+  message         String   @db.Text
+  status          String   @default("NEW")
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("contact_inquiries")
 }

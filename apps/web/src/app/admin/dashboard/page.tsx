@@ -15,58 +15,72 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { fetcher } from '@/lib/api';
+import { useAuth } from '@/contexts/auth-context';
 import { useLanguage } from '@/contexts/language-context';
 
 export default function AdminDashboardPage() {
+  const { isRole } = useAuth();
   const { t } = useLanguage();
-  const { data: overview, isLoading: overviewLoading } = useSWR('/dashboard/overview', fetcher);
-  const { data: instPerf } = useSWR('/dashboard/institution-performance', fetcher);
-  const { data: topServices } = useSWR('/dashboard/top-services', fetcher);
+  const canViewBenchmarks = isRole('super_admin', 'mesob_admin', 'mesob_manager', 'auditor');
+  const { data: overview, error: overviewError, isLoading: overviewLoading } = useSWR('/dashboard/overview', fetcher);
+  const { data: instPerf, error: instPerfError, isLoading: instPerfLoading } = useSWR(
+    canViewBenchmarks ? '/dashboard/institution-performance' : null,
+    fetcher,
+  );
+  const { data: topServices, error: topServicesError, isLoading: topServicesLoading } = useSWR(
+    canViewBenchmarks ? '/dashboard/top-services' : null,
+    fetcher,
+  );
 
   const stats = [
     {
       title: t('የዛሬ የዜጎች ጉብኝት', "Today's Citizen Visits"),
-      value: overview?.todayTickets || 0,
+      value: overviewLoading ? '—' : (overview?.todayTickets ?? 0),
       icon: Users,
       color: 'text-blue-600',
       bg: 'bg-blue-50',
     },
     {
       title: t('በወረፋ ላይ ያሉ', 'Active In-Queue / Waiting'),
-      value: overview?.activeQueues || 0,
+      value: overviewLoading ? '—' : (overview?.activeQueues ?? 0),
       icon: Ticket,
       color: 'text-amber-600',
       bg: 'bg-amber-50',
     },
     {
       title: t('አማካይ የመጠበቂያ ጊዜ', 'Avg Waiting Time'),
-      value: t(`${overview?.avgWaitMinutes || 8} ደቂቃ`, `${overview?.avgWaitMinutes || 8} min`),
+      value: overviewLoading
+        ? '—'
+        : t(`${overview?.avgWaitMinutes ?? 0} ደቂቃ`, `${overview?.avgWaitMinutes ?? 0} min`),
       icon: Clock,
       color: 'text-indigo-600',
       bg: 'bg-indigo-50',
     },
     {
       title: t('ንቁ ተቋማት', 'Active Institutions'),
-      value: overview?.activeInstitutions || 15,
+      value: overviewLoading ? '—' : (overview?.activeInstitutions ?? 0),
       icon: Building2,
       color: 'text-green-600',
       bg: 'bg-green-50',
     },
     {
       title: t('ጠቅላላ ማመልከቻዎች', 'Total Applications'),
-      value: overview?.totalApplications || 0,
+      value: overviewLoading ? '—' : (overview?.totalApplications ?? 0),
       icon: FileText,
       color: 'text-purple-600',
       bg: 'bg-purple-50',
     },
     {
       title: t('ክፍት ቅሬታዎች', 'Open Complaints'),
-      value: overview?.complaintsOpen || 0,
+      value: overviewLoading ? '—' : (overview?.complaintsOpen ?? 0),
       icon: AlertCircle,
       color: 'text-red-600',
       bg: 'bg-red-50',
     },
   ];
+
+  const institutionRows: any[] = Array.isArray(instPerf) ? instPerf : [];
+  const topServiceRows: any[] = Array.isArray(topServices) ? topServices.slice(0, 5) : [];
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -146,83 +160,63 @@ export default function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium">
-              {(instPerf?.length > 0
-                ? instPerf
-                : [
-                    {
-                      id: '1',
-                      nameEn: 'Gurage Zone Trade & Industry Office', nameAm: 'የጉራጌ ዞን ንግድና ኢንዱስትሪ ቢሮ',
-                      totalServiced: 342,
-                      completed: 331,
-                      completionRate: 97,
-                      avgWaitMinutes: 9,
-                      complaints: 1,
-                    },
-                    {
-                      id: '2',
-                      nameEn: 'Gurage Zone Land Administration Office', nameAm: 'የጉራጌ ዞን መሬት አስተዳደር ቢሮ',
-                      totalServiced: 289,
-                      completed: 265,
-                      completionRate: 91,
-                      avgWaitMinutes: 14,
-                      complaints: 3,
-                    },
-                    {
-                      id: '3',
-                      nameEn: 'Wolkite City Administration', nameAm: 'ወልቂጤ ከተማ አስተዳደር',
-                      totalServiced: 512,
-                      completed: 504,
-                      completionRate: 98,
-                      avgWaitMinutes: 6,
-                      complaints: 0,
-                    },
-                    {
-                      id: '4',
-                      nameEn: 'Gurage Zone Revenue Authority', nameAm: 'የጉራጌ ዞን ገቢዎች ባለሥልጣን',
-                      totalServiced: 418,
-                      completed: 410,
-                      completionRate: 98,
-                      avgWaitMinutes: 7,
-                      complaints: 0,
-                    },
-                    {
-                      id: '5',
-                      nameEn: 'Gurage Zone Justice Office', nameAm: 'የጉራጌ ዞን ፍትሕ ቢሮ',
-                      totalServiced: 184,
-                      completed: 180,
-                      completionRate: 97,
-                      avgWaitMinutes: 11,
-                      complaints: 1,
-                    },
-                  ]
-              ).map((inst: any) => (
-                <tr key={inst.id} className="hover:bg-gray-50/80 transition-colors">
-                  <td className="py-3.5 px-5 font-bold text-gray-900">{t(inst.nameAm || inst.nameEn, inst.nameEn || inst.nameAm)}</td>
-                  <td className="py-3.5 px-5 text-center font-mono">{inst.totalServiced}</td>
-                  <td className="py-3.5 px-5 text-center font-mono text-green-700 font-bold">
-                    {inst.completed}
-                  </td>
-                  <td className="py-3.5 px-5 text-center">
-                    <span className="inline-block bg-green-50 text-green-700 border border-green-200 font-bold px-2 py-0.5 rounded-full text-[10px]">
-                      {inst.completionRate}%
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-5 text-center font-mono text-gray-600">
-                    {t(`${inst.avgWaitMinutes} ደቂቃ`, `${inst.avgWaitMinutes} min`)}
-                  </td>
-                  <td className="py-3.5 px-5 text-center">
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        inst.complaints > 0
-                          ? 'bg-red-50 text-red-700 border border-red-200'
-                          : 'text-gray-400'
-                      }`}
-                    >
-                      {inst.complaints}
-                    </span>
+              {!canViewBenchmarks ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-500">
+                    {t(
+                      'የተቋማት አጠቃላይ ንጽጽር መረጃ ለማዕከላዊ አስተዳደርና ኦዲት ሚናዎች ብቻ የተገደበ ነው።',
+                      'Center-wide institution comparison benchmarks are restricted to central administration and audit roles.',
+                    )}
                   </td>
                 </tr>
-              ))}
+              ) : instPerfLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                    {t('መረጃ በመጫን ላይ...', 'Loading institution performance...')}
+                  </td>
+                </tr>
+              ) : instPerfError || overviewError ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-red-600 font-semibold">
+                    {t('የተቋማት አፈጻጸም መረጃ መጫን አልተቻለም።', 'Failed to load institution performance from server.')}
+                  </td>
+                </tr>
+              ) : institutionRows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                    {t('ምንም የተመዘገበ የተቋም መረጃ የለም።', 'No active institution metrics available.')}
+                  </td>
+                </tr>
+              ) : (
+                institutionRows.map((inst: any) => (
+                  <tr key={inst.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="py-3.5 px-5 font-bold text-gray-900">{t(inst.nameAm || inst.nameEn, inst.nameEn || inst.nameAm)}</td>
+                    <td className="py-3.5 px-5 text-center font-mono">{inst.totalServiced}</td>
+                    <td className="py-3.5 px-5 text-center font-mono text-green-700 font-bold">
+                      {inst.completed}
+                    </td>
+                    <td className="py-3.5 px-5 text-center">
+                      <span className="inline-block bg-green-50 text-green-700 border border-green-200 font-bold px-2 py-0.5 rounded-full text-[10px]">
+                        {inst.completionRate}%
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-5 text-center font-mono text-gray-600">
+                      {t(`${inst.avgWaitMinutes} ደቂቃ`, `${inst.avgWaitMinutes} min`)}
+                    </td>
+                    <td className="py-3.5 px-5 text-center">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          inst.complaints > 0
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'text-gray-400'
+                        }`}
+                      >
+                        {inst.complaints}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -235,28 +229,49 @@ export default function AdminDashboardPage() {
             {t('በብዛት የሚሰጡ የሕዝብ አገልግሎቶች', 'High Volume Public Services')}
           </h3>
           <div className="space-y-3">
-            {[
-              { code: 'SVC-001', name: 'New Business Registration', count: 480, dept: 'Trade & Industry' },
-              { code: 'SVC-005', name: 'Tax Identification Number (TIN)', count: 412, dept: 'Revenue Authority' },
-              { code: 'SVC-004', name: 'Birth Certificate Issuance', count: 395, dept: 'City Administration' },
-              { code: 'SVC-002', name: 'Business License Renewal', count: 280, dept: 'Trade & Industry' },
-              { code: 'SVC-003', name: 'Land Title Registration', count: 215, dept: 'Land Administration' },
-            ].map((svc) => (
-              <div
-                key={svc.code}
-                className="p-3 bg-gray-50 rounded-xl flex items-center justify-between text-xs"
-              >
-                <div>
-                  <p className="font-bold text-gray-900">{svc.name}</p>
-                  <p className="text-[10px] text-gray-400 mt-0.5">
-                    {svc.code} • {svc.dept}
-                  </p>
-                </div>
-                <span className="font-mono font-bold text-primary-700 bg-primary-50 px-2.5 py-1 rounded-lg">
-                  {t(`${svc.count} ጥያቄዎች`, `${svc.count} requests`)}
-                </span>
-              </div>
-            ))}
+            {!canViewBenchmarks ? (
+              <p className="text-xs text-gray-500 py-4 text-center">
+                {t(
+                  'የተቋም አገልግሎት ትንተና ለማዕከላዊ አስተዳደርና ኦዲት ሚናዎች ብቻ የተገደበ ነው።',
+                  'Top-services rankings are restricted to central administration and audit roles.',
+                )}
+              </p>
+            ) : topServicesLoading ? (
+              <p className="text-xs text-gray-400 py-4 text-center">
+                {t('መረጃ በመጫን ላይ...', 'Loading top services...')}
+              </p>
+            ) : topServicesError ? (
+              <p className="text-xs text-red-600 font-semibold py-4 text-center">
+                {t('የአገልግሎት መረጃን መጫን አልተቻለም።', 'Failed to load service throughput stats.')}
+              </p>
+            ) : topServiceRows.length === 0 ? (
+              <p className="text-xs text-gray-400 py-4 text-center">
+                {t('ምንም የአገልግሎት ስታቲስቲክስ የለም።', 'No active services found.')}
+              </p>
+            ) : (
+              topServiceRows.map((svc: any) => {
+                const totalRequests =
+                  Number(svc._count?.queueTickets ?? 0) + Number(svc._count?.applications ?? 0);
+                return (
+                  <div
+                    key={svc.id}
+                    className="p-3 bg-gray-50 rounded-xl flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-gray-900">
+                        {t(svc.nameAm || svc.nameEn, svc.nameEn || svc.nameAm)}
+                      </p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">
+                        {svc.code} • {t(svc.institution?.nameAm || svc.institution?.nameEn || '', svc.institution?.nameEn || '')}
+                      </p>
+                    </div>
+                    <span className="font-mono font-bold text-primary-700 bg-primary-50 px-2.5 py-1 rounded-lg">
+                      {t(`${totalRequests} ጥያቄዎች`, `${totalRequests} requests`)}
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 

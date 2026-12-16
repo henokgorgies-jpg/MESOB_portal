@@ -26,6 +26,7 @@ export interface IPaymentAdapter {
     paymentUrl?: string;
     transactionId: string;
     provider: 'TELEBIRR' | 'CBE_BIRR' | 'OFFLINE_RECEIPT';
-    status: 'PENDING' | 'MANUAL_VERIFICATION_REQUIRED';
+    status: 'PENDING' | 'MANUAL_VERIFICATION_REQUIRED' | 'SIMULATED_ONLY';
+    simulated?: boolean;
   }>;
 }

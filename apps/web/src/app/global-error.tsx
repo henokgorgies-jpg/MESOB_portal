@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
+import './globals.css';
 
 export default function GlobalError({
   error,
@@ -10,6 +11,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  void error;
   const [lang, setLang] = useState<'am' | 'en'>('am');
 
   useEffect(() => {
@@ -21,36 +23,29 @@ export default function GlobalError({
 
   return (
     <html lang={lang}>
-      <body style={{ fontFamily: 'sans-serif', padding: '2rem', textAlign: 'center', backgroundColor: '#f9fafb' }}>
-        <div style={{ maxWidth: '420px', margin: '4rem auto', backgroundColor: '#fff', padding: '2rem', borderRadius: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+      <body className="min-h-screen bg-gray-50 p-8 text-center font-sans antialiased">
+        <div className="mx-auto my-16 max-w-[420px] rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
           <button
+            type="button"
             onClick={() => {
               const next = lang === 'am' ? 'en' : 'am';
               setLang(next);
               window.localStorage.setItem('mesob_lang', next);
             }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '1rem', border: 0, background: 'transparent', color: '#1B4B8A', cursor: 'pointer' }}
+            className="mb-4 inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent text-sm font-medium text-primary-500 hover:text-primary-700"
           >
             <Globe size={16} />{lang === 'am' ? 'English' : 'አማርኛ'}
           </button>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#111827', marginBottom: '0.5rem' }}>
+          <h2 className="mb-2 text-xl font-bold text-gray-900">
             {t('ስርዓቱ ላይ ችግር ተፈጥሯል', 'A system error occurred')}
           </h2>
-          <p style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: '1.5rem' }}>
+          <p className="mb-6 text-sm text-gray-500">
             {t('እባክዎ ገጹን እንደገና ይጫኑ።', 'Please reload the page.')}
           </p>
           <button
+            type="button"
             onClick={() => reset()}
-            style={{
-              backgroundColor: '#1B4B8A',
-              color: '#fff',
-              border: 'none',
-              padding: '0.625rem 1.25rem',
-              borderRadius: '0.5rem',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-            }}
+            className="cursor-pointer rounded-lg border-0 bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-600"
           >
             {t('እንደገና ይጫኑ', 'Reload')}
           </button>

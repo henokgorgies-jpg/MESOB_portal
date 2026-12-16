@@ -343,6 +343,64 @@ async function main() {
   }
   console.log(`✅ Standardized catalog seeded (${documentCatalogServices.length} entries)`);
 
+  // ===== SERVICE COUNTERS =====
+  const counters = [
+    {
+      id: 'mesob-counter-01',
+      number: 'Counter 01',
+      nameAm: 'መስኮት 01 (መሬትና ንብረት)',
+      nameEn: 'Counter 01 (Land & Property)',
+      institutionId: landInst.id,
+    },
+    {
+      id: 'mesob-counter-02',
+      number: 'Counter 02',
+      nameAm: 'መስኮት 02 (ንግድና ኢንዱስትሪ)',
+      nameEn: 'Counter 02 (Trade & Industry)',
+      institutionId: tradeInst.id,
+    },
+    {
+      id: 'mesob-counter-03',
+      number: 'Counter 03',
+      nameAm: 'መስኮት 03 (የሲቪል ሁኔታ)',
+      nameEn: 'Counter 03 (Civil Status)',
+      institutionId: cityInst.id,
+    },
+    {
+      id: 'mesob-counter-04',
+      number: 'Counter 04',
+      nameAm: 'መስኮት 04 (ግብርና ገቢ)',
+      nameEn: 'Counter 04 (Tax & Revenue)',
+      institutionId: revInst.id,
+    },
+    {
+      id: 'mesob-counter-05',
+      number: 'Counter 05',
+      nameAm: 'መስኮት 05 (ፍትሕና ሕግ)',
+      nameEn: 'Counter 05 (Justice & Legal)',
+      institutionId: justiceInst.id,
+    },
+  ];
+  for (const counter of counters) {
+    await prisma.serviceCounter.upsert({
+      where: { id: counter.id },
+      update: {
+        number: counter.number,
+        nameAm: counter.nameAm,
+        nameEn: counter.nameEn,
+        institutionId: counter.institutionId,
+        isActive: true,
+        status: 'ACTIVE',
+      },
+      create: {
+        ...counter,
+        isActive: true,
+        status: 'ACTIVE',
+      },
+    });
+  }
+  console.log(`✅ Service counters seeded (${counters.length} counters)`);
+
   // ===== BANNERS =====
   const banners = [
     {

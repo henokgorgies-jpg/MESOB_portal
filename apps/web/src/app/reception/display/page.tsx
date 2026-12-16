@@ -9,16 +9,8 @@ import { useLanguage } from '@/contexts/language-context';
 export default function QueueDisplayBoardPage() {
   const { lang, setLang, t } = useLanguage();
   const [time, setTime] = useState<string>('');
-  const [activeCall, setActiveCall] = useState<any>({
-    ticketNumber: 'T20241030-0004',
-    counterNumber: 'Counter 02',
-    serviceName: 'New Business Registration',
-    serviceNameAm: 'አዲስ የንግድ ምዝገባ',
-    institutionName: 'Gurage Zone Trade & Industry Office',
-    institutionNameAm: 'የጉራጌ ዞን ንግድና ኢንዱስትሪ ቢሮ',
-  });
 
-  const { data: waitingList } = useSWR('/queue/waiting', fetcher, {
+  const { data: displayData, error: displayError } = useSWR('/queue/display', fetcher, {
     refreshInterval: 3000,
   });
 
@@ -31,12 +23,10 @@ export default function QueueDisplayBoardPage() {
     return () => clearInterval(interval);
   }, [lang]);
 
-  const activeCounters = [
-    { counter: '01', ticket: 'T20241030-0001', service: 'Land Title Registration', serviceAm: 'የመሬት ርዕስ ምዝገባ', status: 'IN_SERVICE' },
-    { counter: '02', ticket: 'T20241030-0004', service: 'New Business Registration', serviceAm: 'አዲስ የንግድ ምዝገባ', status: 'CALLED' },
-    { counter: '03', ticket: 'T20241030-0003', service: 'Birth Certificate', serviceAm: 'የልደት ምስክር ወረቀት', status: 'IN_SERVICE' },
-    { counter: '04', ticket: 'T20241030-0002', service: 'Tax ID Registration (TIN)', serviceAm: 'የግብር መለያ ቁጥር (TIN)', status: 'IN_SERVICE' },
-  ];
+  const activeCall = displayData?.currentCall ?? null;
+  const activeCounters: any[] = Array.isArray(displayData?.counters) ? displayData.counters : [];
+  const waitingCount: number = typeof displayData?.waitingCount === 'number' ? displayData.waitingCount : 0;
+  const avgWaitMinutes: number = typeof displayData?.avgWaitMinutes === 'number' ? displayData.avgWaitMinutes : 0;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col font-sans select-none overflow-hidden">
@@ -88,23 +78,44 @@ export default function QueueDisplayBoardPage() {
           </div>
 
           <div className="py-8 text-center space-y-4">
-            <div>
-              <p className="text-sm uppercase tracking-widest text-slate-400 font-semibold">{t('የቲኬት ቁጥር', 'TICKET NUMBER')}</p>
-              <h3 className="text-6xl sm:text-7xl font-mono font-black text-white tracking-widest drop-shadow-md text-amber-300">
-                {activeCall.ticketNumber}
-              </h3>
-            </div>
+            {displayError ? (
+              <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-950/60 p-6 text-red-200 text-sm font-semibold">
+                {t('የወረፋ መረጃውን ከአገልጋዩ ማግኘት አልተቻለም። በራስ-ሰር እንደገና ይሞከራል...', 'Unable to load live queue data. Retrying automatically...')}
+              </div>
+            ) : activeCall ? (
+              <>
+                <div>
+                  <p className="text-sm uppercase tracking-widest text-slate-400 font-semibold">{t('የቲኬት ቁጥር', 'TICKET NUMBER')}</p>
+                  <h3 className="text-6xl sm:text-7xl font-mono font-black text-white tracking-widest drop-shadow-md text-amber-300">
+                    {activeCall.ticketNumber}
+                  </h3>
+                </div>
 
-            <div className="py-2">
-              <span className="inline-block px-8 py-3 bg-secondary-500 text-slate-950 rounded-2xl font-black text-3xl sm:text-4xl shadow-xl tracking-wide uppercase">
-                👉 {activeCall.counterNumber}
-              </span>
-            </div>
+                <div className="py-2">
+                  <span className="inline-block px-8 py-3 bg-secondary-500 text-slate-950 rounded-2xl font-black text-3xl sm:text-4xl shadow-xl tracking-wide uppercase">
+                    {activeCall.counter?.number || t('መስኮት', 'Counter')}
+                  </span>
+                </div>
 
-            <div className="space-y-1">
-              <p className="text-xl font-bold text-white">{t(activeCall.serviceNameAm || activeCall.serviceName, activeCall.serviceName || activeCall.serviceNameAm)}</p>
-              <p className="text-sm text-blue-200">{t(activeCall.institutionNameAm || activeCall.institutionName, activeCall.institutionName || activeCall.institutionNameAm)}</p>
-            </div>
+                <div className="space-y-1">
+                  <p className="text-xl font-bold text-white">
+                    {t(activeCall.service?.nameAm || activeCall.service?.nameEn || '', activeCall.service?.nameEn || activeCall.service?.nameAm || '')}
+                  </p>
+                  <p className="text-sm text-blue-200">
+                    {t(activeCall.service?.institution?.nameAm || activeCall.service?.institution?.nameEn || '', activeCall.service?.institution?.nameEn || activeCall.service?.institution?.nameAm || '')}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div className="py-10 space-y-2">
+                <p className="text-3xl font-bold text-slate-300">
+                  {t('በአሁኑ ሰዓት የተጠራ ቲኬት የለም', 'Standby — No Ticket Currently Called')}
+                </p>
+                <p className="text-xs text-slate-400">
+                  {t('ቀጣይ ቲኬት ሲጠራ ወዲያውኑ እዚህ ይታያል።', 'The next called ticket will appear here immediately.')}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="bg-slate-900/80 rounded-2xl p-4 border border-slate-800 text-center">
@@ -123,35 +134,51 @@ export default function QueueDisplayBoardPage() {
             </h3>
 
             <div className="space-y-3">
-              {activeCounters.map((c) => (
-                <div
-                  key={c.counter}
-                  className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-between hover:border-slate-700 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-primary-800 rounded-xl flex items-center justify-center font-black text-sm text-secondary-300">
-                      {c.counter}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">{t(`መስኮት ${c.counter}`, `Counter ${c.counter}`)}</p>
-                      <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{t(c.serviceAm, c.service)}</p>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <p className="font-mono font-bold text-sm text-amber-300">{c.ticket}</p>
-                    <span
-                      className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                        c.status === 'CALLED'
-                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                          : 'bg-green-500/20 text-green-400'
-                      }`}
-                    >
-                      {c.status === 'CALLED' ? t('ተጠርቷል', 'CALLED') : t('በአገልግሎት ላይ', 'IN SERVICE')}
-                    </span>
-                  </div>
+              {activeCounters.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-2xl">
+                  {t('ንቁ መስኮቶች አልተገኙም', 'No active counters available')}
                 </div>
-              ))}
+              ) : (
+                activeCounters.map((c) => (
+                  <div
+                    key={c.counterId}
+                    className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-between hover:border-slate-700 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-primary-800 rounded-xl flex items-center justify-center font-black text-xs text-secondary-300">
+                        {String(c.counterNumber).replace(/[^0-9A-Za-z]/g, '').slice(-2) || '•'}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-white">{t(c.counterNameAm || c.counterNumber, c.counterNameEn || c.counterNumber)}</p>
+                        <p className="text-[11px] text-slate-400 truncate max-w-[160px]">
+                          {c.serviceNameEn || c.serviceNameAm
+                            ? t(c.serviceNameAm || c.serviceNameEn, c.serviceNameEn || c.serviceNameAm)
+                            : t(c.institutionNameAm || 'ዝግጁ', c.institutionNameEn || 'Ready')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="font-mono font-bold text-sm text-amber-300">{c.ticketNumber || '—'}</p>
+                      <span
+                        className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full ${
+                          c.status === 'CALLED'
+                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                            : c.status === 'IN_SERVICE'
+                            ? 'bg-green-500/20 text-green-400'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {c.status === 'CALLED'
+                          ? t('ተጠርቷል', 'CALLED')
+                          : c.status === 'IN_SERVICE'
+                          ? t('በአገልግሎት ላይ', 'IN SERVICE')
+                          : t('ዝግጁ', 'IDLE')}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -160,12 +187,12 @@ export default function QueueDisplayBoardPage() {
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-400 uppercase font-bold block">{t('በአዳራሹ የሚጠብቁ', 'Waiting in Hall')}</span>
               <span className="text-xl font-mono font-bold text-white">
-                {waitingList?.length || 12}
+                {waitingCount}
               </span>
             </div>
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-400 uppercase font-bold block">{t('አማካይ የመጠበቂያ ጊዜ', 'Avg Wait Time')}</span>
-              <span className="text-xl font-mono font-bold text-secondary-400">{t('8 ደቂቃ', '8 min')}</span>
+              <span className="text-xl font-mono font-bold text-secondary-400">{t(`${avgWaitMinutes} ደቂቃ`, `${avgWaitMinutes} min`)}</span>
             </div>
           </div>
         </div>

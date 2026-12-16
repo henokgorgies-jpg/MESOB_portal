@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import useSWR from 'swr';
 import {
   Users,
@@ -15,10 +16,12 @@ import {
   Globe
 } from 'lucide-react';
 import { fetcher, api } from '@/lib/api';
+import { useAuth } from '@/contexts/auth-context';
 import { useLanguage } from '@/contexts/language-context';
 import { toast } from 'sonner';
 
 export default function ReceptionDeskPage() {
+  const { isRole } = useAuth();
   const { lang, setLang, t } = useLanguage();
 
   const [visitorName, setVisitorName] = useState('');
@@ -87,6 +90,14 @@ export default function ReceptionDeskPage() {
             >
               <Globe size={14} />{lang === 'am' ? 'English' : 'አማርኛ'}
             </button>
+            {isRole('super_admin', 'mesob_admin', 'mesob_manager', 'institution_admin', 'service_officer') && (
+              <Link
+                href="/admin/applications"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-semibold border border-white/20 transition-colors"
+              >
+                {t('ማመልከቻዎች ግምገማ', 'Applications Review')}
+              </Link>
+            )}
             <a
               href="/reception/display"
               target="_blank"
