@@ -44,6 +44,22 @@
   "overrides": {
     "tmp": "0.2.7",
     "body-parser": "1.20.9",
-    "multer": "2.5.0"
+    "multer": "2.5.0",
+    "qs": "^6.17.1",
+    "lodash": "^4.18.1",
+    "@nestjs/common": {
+      "file-type": "^21.3.2"
+    },
+    "@nestjs/swagger": {
+      "js-yaml": "^4.3.2"
+    },
+    "@nestjs/cli": {
+      "webpack": "^5.104.1",
+      "glob": "^14.0.6"
+    },
+    "@angular-devkit/core": {
+      "ajv": "^8.18.0",
+      "picomatch": "^4.0.4"
+    }
   }
 }
