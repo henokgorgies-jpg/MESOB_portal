@@ -1,15 +1,7 @@
-// Node 20 loads isomorphic-dompurify/jsdom@28 natively in production; mock here only to avoid Jest CJS-VM ESM transitive load errors from jsdom dependencies.
-jest.mock('isomorphic-dompurify', () => ({
-  addHook: jest.fn(),
-  sanitize: (dirty: string) =>
-    String(dirty || '')
-      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-      .replace(/\son\w+="[^"]*"/gi, ''),
-}));
-
 import { INestApplication, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as request from 'supertest';
+import { sanitizeHtml } from '../src/common/utils/html-sanitizer';
 import { AuditLogsController } from '../src/common/controllers/audit-logs.controller';
 import { AuditService } from '../src/common/services/audit.service';
 import { AppointmentsController } from '../src/modules/appointments/appointments.controller';
@@ -362,5 +354,30 @@ describe('Appointments, Complaints, CMS Inquiries, AuditLogs & Integrations Inte
         citizenPhone: '+251911000000',
       }),
     ).rejects.toThrow(ServiceUnavailableException);
+  });
+
+  it('sanitizes XSS vectors and enforces safe link attributes without ESM dependencies', () => {
+    const clean = sanitizeHtml(
+      '<p onclick="alert(1)">Hello <strong>World</strong></p>' +
+        '<script>alert("xss")</script>' +
+        '<svg><onload=alert(1)></svg>' +
+        '<a href="javascript:alert(1)" target="_blank">Bad</a>' +
+        '<a href="java&#x09;script:alert(1)">TabBad</a>' +
+        '<a href="//evil.example.com">ProtoRel</a>' +
+        '<a href="https://mesob.et/services" target="_blank" rel="opener">GoodExt</a>' +
+        '<a href="/services/1">GoodRel</a>',
+    );
+
+    expect(clean).toContain('<p>Hello <strong>World</strong></p>');
+    expect(clean).not.toContain('<script');
+    expect(clean).not.toContain('alert(');
+    expect(clean).not.toContain('<svg');
+    expect(clean).not.toContain('onclick');
+    expect(clean).not.toContain('javascript:');
+    expect(clean).not.toContain('//evil.example.com');
+    expect(clean).toContain('<a href="https://mesob.et/services" target="_blank" rel="noopener noreferrer">GoodExt</a>');
+    expect(clean).toContain('<a href="/services/1">GoodRel</a>');
+    expect(sanitizeHtml('<p>Item [removed] safely</p>')).toBe('<p>Item [removed] safely</p>');
+    expect(sanitizeHtml('<script>alert(1)')).toBe('');
   });
 });

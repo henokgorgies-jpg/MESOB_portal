@@ -1,4 +1,4 @@
-import { addHook, sanitize } from 'isomorphic-dompurify';
+import xss = require('xss');
 
 const ALLOWED_HTML_TAGS = [
   'p',
@@ -17,39 +17,93 @@ const ALLOWED_HTML_TAGS = [
   'blockquote',
   'a',
   'span',
+] as const;
+
+const ALLOWED_LINK_ATTRS = ['href', 'target', 'rel'];
+const ALLOWED_URI_PATTERN = /^(?:https?:|\/(?!\/))/i;
+const STRIP_BODY_TAGS = [
+  'script',
+  'style',
+  'noscript',
+  'iframe',
+  'object',
+  'embed',
+  'svg',
+  'math',
+  'textarea',
+  'title',
 ];
 
-const ALLOWED_HTML_ATTR = ['href', 'target', 'rel'];
-const ALLOWED_URI_PATTERN = /^(?:https?:|\/(?!\/))/i;
+const whiteList: xss.IWhiteList = Object.fromEntries(
+  ALLOWED_HTML_TAGS.map((tag) => [tag, tag === 'a' ? ALLOWED_LINK_ATTRS : []]),
+);
 
-let hookRegistered = false;
-
-function ensureTargetBlankHook(): void {
-  if (hookRegistered) {
-    return;
-  }
-  addHook('afterSanitizeAttributes', (node) => {
-    if (node && typeof node.tagName === 'string' && node.tagName.toUpperCase() === 'A') {
-      if (node.getAttribute('target') === '_blank') {
-        node.setAttribute('rel', 'noopener noreferrer');
-      }
+const sanitizer = new xss.FilterXSS({
+  whiteList,
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: STRIP_BODY_TAGS,
+  allowCommentTag: false,
+  stripBlankChar: true,
+  css: false,
+  onTagAttr(_tag, name, value, isWhiteAttr) {
+    if (!isWhiteAttr) {
+      return '';
     }
-  });
-  hookRegistered = true;
-}
 
-ensureTargetBlankHook();
+    const decoded = xss.friendlyAttrValue(value).trim();
+    if (!decoded) {
+      return '';
+    }
+
+    if (name === 'href') {
+      const schemeCheck = decoded.replace(/\s+/g, '');
+      if (!ALLOWED_URI_PATTERN.test(schemeCheck)) {
+        return '';
+      }
+      return `href="${xss.escapeAttrValue(decoded)}"`;
+    }
+
+    if (name === 'target') {
+      const lower = decoded.toLowerCase();
+      if (lower !== '_blank' && lower !== '_self') {
+        return '';
+      }
+      return `target="${lower}"`;
+    }
+
+    if (name === 'rel') {
+      return `rel="${xss.escapeAttrValue(decoded)}"`;
+    }
+
+    return '';
+  },
+});
+
+function enforceNoopenerOnBlankTargets(html: string): string {
+  return html.replace(/<a\b([^>]*)>/gi, (fullMatch, rawAttrs: string) => {
+    if (!/\btarget="_blank"/i.test(rawAttrs)) {
+      return fullMatch;
+    }
+    if (/\brel="[^"]*"/i.test(rawAttrs)) {
+      const updated = rawAttrs.replace(/\brel="[^"]*"/i, 'rel="noopener noreferrer"');
+      return `<a${updated}>`;
+    }
+    return `<a${rawAttrs} rel="noopener noreferrer">`;
+  });
+}
 
 export function sanitizeHtml(dirty: string | null | undefined): string {
   if (!dirty || typeof dirty !== 'string') {
     return '';
   }
 
-  return sanitize(dirty, {
-    ALLOWED_TAGS: ALLOWED_HTML_TAGS,
-    ALLOWED_ATTR: ALLOWED_HTML_ATTR,
-    ADD_URI_SAFE_ATTR: ['target', 'rel'],
-    ALLOW_DATA_ATTR: false,
-    ALLOWED_URI_REGEXP: ALLOWED_URI_PATTERN,
-  });
+  let clean = sanitizer.process(dirty);
+  // Fail-closed if an unclosed stripIgnoreTagBody opening tag left a sentinel marker.
+  if (!dirty.includes('[removed]')) {
+    const unclosedIdx = clean.indexOf('[removed]');
+    if (unclosedIdx !== -1) {
+      clean = clean.slice(0, unclosedIdx);
+    }
+  }
+  return enforceNoopenerOnBlankTargets(clean);
 }
